@@ -186,29 +186,56 @@
         {{#each lands.domains}}
         <div class="pdvf-winter-land" data-group="land-{{id}}">
           <h4 class="pdvf-h4">{{name}} <span class="pdvf-hint-inline">{{manors}} {{localize "PDVF.Manor.Manors"}} · {{rent}} £</span>
+            <span class="pdvf-tag pdvf-land-tag pdvf-land-{{landTier}}" data-tooltip="{{landDesc}}">{{localize "PDVF.Manor.Land.Label"}} : {{landLabel}}</span>
             {{#if harvest.famine}}<span class="pdvf-tag pdvf-tag-warn">{{localize "PDVF.Manor.Famine"}}</span>{{/if}}
             {{#if harvest.hunger}}<span class="pdvf-tag">{{localize "PDVF.Manor.Hunger"}}</span>{{/if}}</h4>
-          {{#if roll}}
-          <p>{{rollerLine}} — <strong>{{resultLine}}</strong>{{#if roll.rerolled}} ({{localize "PDVF.Manor.Winter.Rerolled"}}){{/if}}</p>
-          <p class="pdvf-hint">{{partsText}}</p>
+
+          {{!-- Le récit : l'année, la récolte, la terre --}}
+          {{#each beats}}
+          <div class="pdvf-story-beat">
+            <h5 class="pdvf-story-title">{{title}}</h5>
+            {{#each lines}}<p>{{this}}</p>{{/each}}
+            {{#if question}}
+            <label class="pdvf-story-question"><span>{{question}}</span>
+              <textarea rows="2" data-answer="{{id}}" data-domain="{{../id}}" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>
+            {{/if}}
+          </div>
+          {{/each}}
+
+          {{#unless year}}
+          <p class="pdvf-hint">{{landDesc}}{{#if landModLabel}} {{landModLabel}}{{/if}}</p>
+          {{#if waste}}
+          <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landYear" data-id="{{id}}">{{localize "PDVF.Manor.Story.StartYear"}}</button></div>
+          {{else}}
+          <div class="pdvf-winter-land-grid">
+            <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Fortune"}}</span><select name="war">{{#each @root.economy.lands.war}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
+            <label class="pdvf-field"><span>&nbsp;</span><select name="weather" aria-label="{{localize 'PDVF.Manor.Weather.normal'}}">{{#each @root.economy.lands.weather}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
+            <label class="pdvf-field"><span>&nbsp;</span><select name="brownie" aria-label="{{localize 'PDVF.Manor.Brownie.none'}}">{{#each @root.economy.lands.brownie}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
+            <label class="pdvf-field"><span>&nbsp;</span><select name="pestilence" aria-label="{{localize 'PDVF.Manor.Pestilence.none'}}">{{#each @root.economy.lands.pestilence}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
+            <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landYear" data-id="{{id}}">{{localize "PDVF.Manor.Story.StartYear"}}</button></div>
+          </div>
+          <p class="pdvf-hint">{{localize "PDVF.Manor.Story.WarHint"}}</p>
+          {{/if}}
+          {{else}}{{#unless roll}}
+          <div class="pdvf-winter-land-grid">
+            <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Roller"}}</span><select name="roller">{{#each rollers}}<option value="{{id}}">{{label}}</option>{{/each}}</select></label>
+            <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Value"}} ({{localize "PDVF.Manor.Winter.Other"}})</span><input type="number" name="value" value="10" min="0" step="1"></label>
+            <label class="pdvf-check" data-tooltip="{{localize 'PDVF.Manor.GentlewomanTip'}}"><input type="checkbox" name="gentle"> {{localize "PDVF.Manor.Winter.Gentlewoman"}}</label>
+            <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landRoll" data-id="{{id}}"><i class="fa-solid fa-dice-d20"></i> {{localize "PDVF.Manor.Winter.Test"}}</button></div>
+          </div>
+          {{#if landModLabel}}<p class="pdvf-hint">{{landModLabel}}</p>{{/if}}
+          {{/unless}}{{/unless}}
+
+          {{#if roll}}{{#unless roll.waste}}
+          {{#if partsText}}<p class="pdvf-hint">{{partsText}}</p>{{/if}}
           {{#if canReroll}}<button type="button" class="pdvf-btn pdvf-mini" data-action="run" data-op="landReroll" data-id="{{id}}">{{localize "PDVF.Manor.Winter.Reroll"}}</button>{{/if}}
           {{#if famineThreat}}
           <div class="pdvf-wiz-warning"><p>{{localize "PDVF.Manor.Winter.FamineThreat"}}</p>
             {{#if famineAvoided}}<span class="pdvf-tag">{{avoidedLabel}}</span>{{else}}{{#unless @root.economy.lands.done}}<button type="button" class="pdvf-btn pdvf-mini" data-action="run" data-op="avoidFamine" data-id="{{id}}">{{avoidLabel}}</button>{{/unless}}{{/if}}
           </div>
           {{/if}}
-          {{else}}
-          <div class="pdvf-winter-land-grid">
-            <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Roller"}}</span><select name="roller">{{#each rollers}}<option value="{{id}}">{{label}}</option>{{/each}}</select></label>
-            <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Value"}} ({{localize "PDVF.Manor.Winter.Other"}})</span><input type="number" name="value" value="10" min="0" step="1"></label>
-            <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Fortune"}}</span><select name="war">{{#each @root.economy.lands.war}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
-            <label class="pdvf-field"><span>&nbsp;</span><select name="weather" aria-label="{{localize 'PDVF.Manor.Weather.normal'}}">{{#each @root.economy.lands.weather}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
-            <label class="pdvf-field"><span>&nbsp;</span><select name="brownie" aria-label="{{localize 'PDVF.Manor.Brownie.none'}}">{{#each @root.economy.lands.brownie}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
-            <label class="pdvf-field"><span>&nbsp;</span><select name="pestilence" aria-label="{{localize 'PDVF.Manor.Pestilence.none'}}">{{#each @root.economy.lands.pestilence}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
-            <label class="pdvf-check" data-tooltip="{{localize 'PDVF.Manor.GentlewomanTip'}}"><input type="checkbox" name="gentle"> {{localize "PDVF.Manor.Winter.Gentlewoman"}}</label>
-            <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landRoll" data-id="{{id}}"><i class="fa-solid fa-dice-d20"></i> {{localize "PDVF.Manor.Winter.Test"}}</button></div>
-          </div>
-          {{/if}}
+          {{#if needsReveal}}<div><button type="button" class="pdvf-btn" data-action="run" data-op="landReveal" data-id="{{id}}"><i class="fa-solid fa-wheat-awn" aria-hidden="true"></i> {{localize "PDVF.Manor.Story.Reveal"}}</button></div>{{/if}}
+          {{/unless}}{{/if}}
         </div>
         {{/each}}
 
@@ -216,6 +243,10 @@
           <h4 class="pdvf-h4">{{localize "PDVF.Manor.Winter.Peasants"}}</h4>
           {{#if lands.peasants}}
           <p>{{lands.peasants.line}}</p>
+          {{#with lands.peasantsBeat}}{{#if question}}
+          <label class="pdvf-story-question"><span>{{question}}</span>
+            <textarea rows="2" data-answer="peasants" data-domain="_peasants" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>
+          {{/if}}{{/with}}
           {{#if lands.peasants.noStation}}<p class="pdvf-hint">{{localize "PDVF.Manor.Winter.NoStation"}}</p>{{/if}}
           {{#if lands.peasantsPending}}{{#unless lands.done}}
           <div class="pdvf-wiz-inline wrap">
@@ -237,6 +268,11 @@
           {{#if lands.done}}
           <ul class="pdvf-winter-list">{{#each lands.lines}}<li>{{this}}</li>{{/each}}</ul>
           <p><strong>{{lands.netLabel}}</strong></p>
+          <p class="pdvf-hint">{{localize "PDVF.Chronicle.LandsHint"}}</p>
+          <div class="pdvf-wiz-inline wrap">
+            <button type="button" class="pdvf-btn" data-action="run" data-op="openChronicle"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{localize "PDVF.Chronicle.Open"}}</button>
+            <button type="button" class="pdvf-btn pdvf-mini" data-action="run" data-op="landChronicle" data-tooltip="{{localize 'PDVF.Chronicle.RewriteTip'}}">{{localize "PDVF.Chronicle.Rewrite"}}</button>
+          </div>
           {{else}}
           <h4 class="pdvf-h4">{{lands.charityLabel}}</h4>
           <div class="pdvf-wiz-inline wrap">
@@ -248,7 +284,7 @@
           <h4 class="pdvf-h4">{{localize "PDVF.Manor.Winter.Costs"}}</h4>
           <p>{{lands.wagesLabel}}</p>
           {{#if lands.maintenance}}<label class="pdvf-check"><input type="checkbox" name="maintain" checked> {{lands.maintainLabel}}</label>{{/if}}
-          <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landCollect" {{#unless lands.allRolled}}disabled data-tooltip="{{localize 'PDVF.Manor.Winter.RollAll'}}"{{/unless}}>{{localize "PDVF.Manor.Winter.Collect"}}</button></div>
+          <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landCollect" {{#unless lands.allRolled}}disabled data-tooltip="{{localize 'PDVF.Manor.Story.RollAll'}}"{{/unless}}>{{localize "PDVF.Manor.Winter.Collect"}}</button></div>
           {{/if}}
         </div>
       </section>

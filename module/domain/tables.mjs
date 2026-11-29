@@ -22,6 +22,31 @@ export const MANOR = {
   weather: { normal: "", bad: "-1d3", good: "+1d3" },
   brownie: { none: 0, helpful: 5, angry: -5 },
 
+  /**
+   * État de la terre (variante du système, d'après Lordly Domains) : de 1 à 20, 0 = terre gaste.
+   * Il modifie le test de Gestion et évolue avec son résultat ; un domaine ravagé y perd en plus.
+   * Six hivers de suite à 1 font une terre gaste : plus de test ni de revenu, seule une quête la guérit.
+   */
+  land: {
+    start: 12, min: 1, max: 20, wasteAfter: 6,
+    tiers: [
+      { id: "waste", min: 0, max: 0, mod: 0 },
+      { id: "impoverished", min: 1, max: 2, mod: -4 },
+      { id: "poor", min: 3, max: 6, mod: -2 },
+      { id: "normal", min: 7, max: 14, mod: 0 },
+      { id: "rich", min: 15, max: 18, mod: 2 },
+      { id: "bountiful", min: 19, max: 20, mod: 4 }
+    ],
+    // Une réussite ne ramène la terre que jusqu'à la normale ; seule l'excellence l'enrichit.
+    change: { critical: 2, success: 1, failure: -1, fumble: -3 },
+    recoverUpTo: 12,
+    // Un simple échec n'use plus une terre déjà pauvre (sous 7) : seuls l'échec critique et la guerre l'enfoncent.
+    // Sans ce seuil, un intendant moyen (Gestion 10) laisse sa terre devenir gaste une fois sur trois en 60 ans.
+    failureFrom: 7,
+    // Ravages sur le domaine lui-même (pas une guerre ailleurs dans la région).
+    war: { none: 0, raided: -2, plundered: -3, pillaged: -4 }
+  },
+
   /** Revenus en plus, par manoir (p. 69–70). */
   peasantry: { motivated: 1, squeezePerTrait: 1, squeezeTraits: [T("just", "right"), T("merciful", "right"), T("generous", "right")] },
   charity: {

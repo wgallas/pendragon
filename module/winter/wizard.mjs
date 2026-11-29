@@ -8,6 +8,7 @@ import { removeFollower, removeHorse, convertNpcToKnight, resolveFollowers, reso
 import * as W from "../rules/winter.mjs";
 import * as Solo from "./solo.mjs";
 import * as Money from "./money.mjs";
+import { openChronicle } from "./chronicle.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -82,6 +83,10 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       brownie: opts("Brownie", Object.keys(m.brownie)), pestilence: opts("Pestilence", ["none", ...Object.keys(m.pestilence)]),
       domains: info.domains.map(d => ({
         ...d,
+        landLabel: `${L(`PDVF.Manor.Land.Tier.${d.landTier}`)} (${d.land})`,
+        landModLabel: d.landMod ? F("PDVF.Manor.Land.ModLine", { mod: d.landMod > 0 ? `+${d.landMod}` : `−${Math.abs(d.landMod)}` }) : "",
+        landDesc: L(`PDVF.Manor.Land.Desc.${d.landTier}`),
+        needsReveal: !!d.roll && !d.revealed,
         resultLine: d.roll ? F("PDVF.Manor.Winter.Result", { outcome: L(`PDVF.Outcome.${d.roll.outcome}`), privy: String(d.roll.total).replace(".", ",") }) : "",
         rollerLine: d.roll ? `${d.roll.rollerName} (${d.roll.value}${d.roll.modifier ? (d.roll.modifier > 0 ? " +" : " ") + d.roll.modifier : ""})` : "",
         avoidLabel: F("PDVF.Manor.Winter.AvoidFamine", { cost: d.famineCost }),
@@ -295,6 +300,14 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender?.(context, options);
     this.#refreshTraining();
+    // Réponses aux questions du récit : gardées dans l'état de l'hiver à chaque modification.
+    for (const el of this.element.querySelectorAll("textarea[data-answer]")) {
+      el.addEventListener("change", async () => {
+        if (!this.actor.isOwner) return;
+        Lands.setAnswer(this.wstate, el.dataset.domain, el.dataset.answer, el.value);
+        await this.#save();
+      });
+    }
     // Solde du mercenaire : montant recalculé à la saisie.
     const box = this.element.querySelector("[data-pay-preview]");
     if (box) {
@@ -371,10 +384,15 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           await E.askLordHelp(actor, st, Number(String(val("income")).replace(",", ".")) || 0);
           break;
         }
-        case "landRoll": await Lands.landRoll(actor, st, target.dataset.id, {
-          roller: val("roller"), value: Number(val("value")) || 0, war: val("war"), weather: val("weather"),
-          brownie: val("brownie"), pestilence: val("pestilence"), gentle: !!group.querySelector('[name="gentle"]')?.checked
+        case "landYear": await Lands.landYear(actor, st, target.dataset.id, {
+          war: val("war"), weather: val("weather"), brownie: val("brownie"), pestilence: val("pestilence")
         }); break;
+        case "landRoll": await Lands.landRoll(actor, st, target.dataset.id, {
+          roller: val("roller"), value: Number(val("value")) || 0, gentle: !!group.querySelector('[name="gentle"]')?.checked
+        }); break;
+        case "landReveal": Lands.landReveal(actor, st, target.dataset.id); break;
+        case "landChronicle": await Lands.writeLandsChronicle(actor, st); break;
+        case "openChronicle": openChronicle(actor, st.year); break;
         case "landReroll": await Lands.landReroll(actor, st, target.dataset.id); break;
         case "avoidFamine": Lands.avoidFamine(actor, st, target.dataset.id); break;
         case "peasants": await Lands.peasants(actor, st, target.dataset.choice, {

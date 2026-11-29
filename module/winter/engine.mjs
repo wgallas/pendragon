@@ -10,7 +10,7 @@ import { rollPlain } from "../dice/tests.mjs";
 import { normalizeLabel } from "../rules/followers.mjs";
 import { resolveFollowers, resolveHorses, knightHorseGlory } from "../documents/followers.mjs";
 import { domainsOf, domainGlory, domainIncome, addFavor } from "../documents/domains.mjs";
-import { lordHelp, landsUpkeep, entourageGlory } from "../rules/domains.mjs";
+import { lordHelp, landsUpkeep, entourageGlory, landValue } from "../rules/domains.mjs";
 import { idealsChange } from "../rules/ideals.mjs";
 import { newestGearGlory } from "../documents/period.mjs";
 import { winterEvent, PASSION_MATCH, WINTER_EVENTS } from "./events.mjs";
@@ -386,10 +386,11 @@ export function economyInfo(actor) {
   const married = !!s.family.spouse?.name && s.family.spouse.alive;
   const family = married || (s.family.children ?? []).some(c => c.alive);
   const column = W.upkeepColumn({ squire, family });
-  const domains = domainsOf(actor).map(d => ({ id: d.id, name: d.name, income: d.system.income, rank: d.system.rank }));
+  const domains = domainsOf(actor).map(d => ({ id: d.id, name: d.name, income: d.system.income, rank: d.system.rank, waste: landValue(d.system, PDVF.manor) <= 0 }));
   // Chevalier de maisonnée : le seigneur l'entretient. Chevalier fieffé : la rente de ses terres
   // paie l'entretien de sa maisonnée au niveau de vie de son rang (Table A.2 ; Livre des Nobles p. 68).
-  const lands = landsUpkeep(domains, PDVF.domainRanks, (r) => W.upkeepFor(r.living, column, C()));
+  // Une terre gaste ne nourrit plus personne : sa rente ne paie plus l'entretien.
+  const lands = landsUpkeep(domains.filter(d => !d.waste), PDVF.domainRanks, (r) => W.upkeepFor(r.living, column, C()));
   let base = household ? (married ? C().householdUpkeep.married : C().householdUpkeep.single) : lands;
   // Chevalier de la Table Ronde (Livre du joueur, p. 128) : la maison du roi l'entretient au moins
   // au niveau de vie Riche, et le roi lui fait un cadeau annuel de 10 £.

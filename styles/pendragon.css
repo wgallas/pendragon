@@ -1389,6 +1389,19 @@
 .pendragon-vf .pdvf-winter-land-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; align-items: end; }
 .pendragon-vf .pdvf-winter-land-grid select { width: 100%; }
 
+/* Récit des terres : l'année, la récolte, la terre */
+.pendragon-vf .pdvf-story-beat { margin: 6px 0 8px; padding: 2px 0 2px 10px; border-left: 3px solid var(--pdvf-gold); }
+.pendragon-vf .pdvf-story-title { margin: 0 0 2px; font-family: "IM Fell English SC", serif; font-size: 15px; color: var(--pdvf-vermilion-dark); }
+.pendragon-vf .pdvf-story-question { display: block; margin: 4px 0 0; }
+.pendragon-vf .pdvf-story-question > span { display: block; font-style: italic; color: var(--pdvf-lapis); }
+.pendragon-vf .pdvf-story-question textarea { width: 100%; min-height: 2.6em; margin-top: 2px; font-family: inherit; font-size: 14px; }
+.pendragon-vf .pdvf-land-tag.pdvf-land-waste, .pendragon-vf .pdvf-land-tag.pdvf-land-impoverished { background: #4A3A2C; color: #F3E6C4; }
+.pendragon-vf .pdvf-land-tag.pdvf-land-poor { background: #D9C49A; }
+.pendragon-vf .pdvf-land-tag.pdvf-land-rich, .pendragon-vf .pdvf-land-tag.pdvf-land-bountiful { background: #DCE6C6; color: #2F4A1E; }
+.pendragon-vf .pdvf-domain-land { align-items: flex-start; }
+.pendragon-vf .pdvf-domain-land .pdvf-field { width: 120px; }
+.pendragon-vf .pdvf-land-desc { flex: 1 1 280px; margin: 0; font-size: 14px; }
+
 /* Portrait (onglet Lignée) */
 .pendragon-vf .pdvf-portrait-block { display: flex; gap: 18px; align-items: flex-start; margin: 0 0 16px; }
 .pendragon-vf .pdvf-portrait {

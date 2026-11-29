@@ -542,15 +542,16 @@
       "WizardHint": "L'assistant guide la création du personnage pas à pas, comme au chapitre 3 du Livre du joueur. Il remplace les valeurs actuelles de la fiche."
     },
     "Chronicle": {
-      "year": "Année",
-      "event": "Évènement",
-      "living": "Niveau de vie",
-      "new": "Gloire",
-      "total": "Total",
-      "Empty": "Aucune entrée. Commencez par la Gloire héritée et celle de l'adoubement.",
-      "Add": "Ajouter une entrée",
-      "RecordSession": "Inscrire la Gloire de la session",
-      "SessionEvent": "Gloire de la session"
+      "Name": "Chronique — {name}",
+      "Page": "Hiver {year}",
+      "PageTitle": "Hiver {year} — {name}",
+      "Folder": "Chroniques",
+      "None": "Ce chevalier n'a pas encore de chronique.",
+      "NoGM": "Aucun MJ connecté : la chronique ne peut pas être écrite pour l'instant.",
+      "Open": "Ouvrir la chronique",
+      "Rewrite": "Réinscrire",
+      "RewriteTip": "Réécrit la section des terres de la chronique avec vos réponses actuelles (ce que vous avez ajouté dans cette section de la page sera remplacé).",
+      "LandsHint": "Le récit des terres est inscrit dans la chronique de l'hiver ; vous pouvez y écrire la suite."
     },
     "Passive": {
       "traits": "Traits célèbres et exaltés",
@@ -2719,7 +2720,8 @@
         "works": "Aménagements",
         "people": "Gens",
         "ledger": "Registre"
-      }
+      },
+      "LandCol": "Terre"
     },
     "Favor": {
       "Title": "Faveurs",
@@ -3057,7 +3059,186 @@
         "Fortune": "Fortune de l'année (Table 3.3)",
         "Rerolled": "relancé par la dame"
       },
-      "EntourageGlory": "Gloire de la suite (professionnels)"
+      "EntourageGlory": "Gloire de la suite (professionnels)",
+      "Land": {
+        "Label": "Terre",
+        "Section": "État de la terre",
+        "Value": "Valeur (0 à 20)",
+        "LowYearsField": "Hivers de suite à 1",
+        "SheetHint": "La terre modifie le test de Gestion (appauvrie −4, pauvre −2, riche +2, prospère +4) et évolue avec lui : réussite critique +2, réussite +1 tant qu'elle est sous 12, échec −1, échec critique −3. Une razzia, un pillage ou un ravage sur le domaine même la font encore baisser (−2, −3, −4). Six hivers de suite à 1 en font une terre gaste (0) : ni test ni revenu ; le MJ la relève quand une quête l'a guérie.",
+        "Tier": {
+          "waste": "Terre gaste",
+          "impoverished": "Appauvrie",
+          "poor": "Pauvre",
+          "normal": "Normale",
+          "rich": "Riche",
+          "bountiful": "Prospère"
+        },
+        "Desc": {
+          "waste": "Les arbres sont morts debout, l'eau des puits a un goût de cendre et seuls les corbeaux y nichent encore. Personne n'y vit longtemps ; seule une quête pourrait relever cette terre.",
+          "impoverished": "Hameaux vides, toits effondrés, champs où même les ronces renoncent. Les paysans ne lèvent plus les yeux au passage d'un cavalier, et l'on entend pleurer des enfants affamés.",
+          "poor": "Les herbes folles envahissent les champs, les vaches donnent un lait clair, les pommes sont petites et véreuses. Les femmes rentrent les enfants quand passent des chevaliers.",
+          "normal": "Les granges sont pleines pour l'hiver, les bêtes mettent bas, le gibier ne manque pas. On paie la dîme sans joie ni rancune.",
+          "rich": "On chante le soir dans les chaumières, les enfants accourent pour voir passer les chevaliers, les toisons sont épaisses et les cochons gras. L'étranger y trouve bon accueil.",
+          "bountiful": "L'orge ploie, les vergers croulent, les étangs regorgent de poissons ; on dit que les juments y mettent bas des jumeaux. Il y a de la bière et du lard pour toutes les fêtes de l'hiver."
+        },
+        "ModLine": "La terre donne {mod} au test de Gestion.",
+        "LineWaste": "{name} : terre gaste, ni récolte ni revenu.",
+        "LineBecameWaste": "{name} : la terre devient une terre gaste.",
+        "LineSame": "{name} : la terre reste {tier}.",
+        "LineChange": "{name} : la terre passe de {before} à {after}.",
+        "Ravaged": "Les ravages de la guerre lui coûtent {value}.",
+        "LowYears": "Au plus bas depuis {n} hiver(s) : au bout de {max}, elle deviendra une terre gaste.",
+        "WasteYear": "Plus rien ne pousse : la terre gaste ne donne ni récolte ni revenu, et sa rente ne nourrit plus la maisonnée.",
+        "ModLabel": "terre {tier}"
+      },
+      "Story": {
+        "Beat": {
+          "year": "L'année",
+          "harvest": "La récolte",
+          "land": "La terre"
+        },
+        "StartYear": "Raconter l'année",
+        "Reveal": "Et la terre ?",
+        "AnswerHint": "Votre réponse (facultative) : elle ira dans la chronique de l'hiver.",
+        "WarHint": "La guerre ne marque la terre que si elle a eu lieu sur le domaine même : razzia −2, pillage −3, ravage −4.",
+        "RollAll": "Pour chaque domaine, racontez l'année, testez la Gestion et voyez ce que devient la terre avant d'encaisser.",
+        "WeatherLine": "{weather} : {mod} au test de Gestion.",
+        "WeatherPlain": {
+          "normal": "Le temps a été ordinaire.",
+          "bad": "Le temps a été mauvais, sans plus de dommage.",
+          "good": "Le temps a été beau, sans plus de bienfait."
+        },
+        "WarLine": {
+          "raided": "Le domaine a subi une razzia.",
+          "plundered": "Le domaine a été pillé.",
+          "pillaged": "Le domaine a été ravagé."
+        },
+        "BrownieLine": {
+          "helpful": "Un lutin serviable a prêté la main aux travaux.",
+          "angry": "Un lutin fâché a semé le désordre."
+        },
+        "PestilenceLine": {
+          "first": "La peste jaune frappe le domaine.",
+          "later": "La peste est revenue."
+        },
+        "RollLine": "Gestion de {who} : {value}{mods}.",
+        "Rerolled": "La dame a repris les choses en main : le test a été relancé.",
+        "Year": {
+          "weather": {
+            "normal": {
+              "1": "Rien d'extraordinaire dans le ciel cette année. Quel souvenir les paysans garderont-ils de cette saison ?",
+              "2": "Une année sans histoire pour le temps : à quoi votre chevalier a-t-il consacré ses jours au manoir ?"
+            },
+            "bad": {
+              "1": "Pluie sans fin, gel tardif ou grêle : quel malheur du ciel a frappé vos champs ?",
+              "2": "Qui, au village, a vu dans ce mauvais temps un présage ? Que craignait-il ?",
+              "3": "Votre chevalier était-il au manoir quand les récoltes ont souffert, ou bien loin de là ?"
+            },
+            "good": {
+              "1": "Le ciel a été clément. Quelle fête les paysans ont-ils donnée à la fin des moissons ?",
+              "2": "À qui le village attribue-t-il ce beau temps : à vos prières, aux anciens dieux ou à votre bonne étoile ?"
+            }
+          },
+          "war": {
+            "raided": {
+              "1": "Qui est venu razzier vos terres, et qu'a-t-il emporté ?",
+              "2": "Où était votre chevalier quand les pillards sont passés ? Qui a défendu le village ?"
+            },
+            "plundered": {
+              "1": "Vos terres ont été pillées. Quel bâtiment fume encore, et qui pleure-t-on au village ?",
+              "2": "Les paysans connaissent-ils le nom de ceux qui les ont pillés ? Votre chevalier a-t-il juré vengeance ?"
+            },
+            "pillaged": {
+              "1": "Le domaine a été ravagé. Que reste-t-il debout, et qui a survécu ?",
+              "2": "Quel serment votre chevalier a-t-il prononcé devant les ruines ?"
+            }
+          },
+          "brownie": {
+            "helpful": {
+              "1": "Un lutin s'est mis à l'ouvrage. Qui l'a aperçu, et quelle offrande lui laisse-t-on ?",
+              "2": "Pourquoi un lutin a-t-il choisi votre maison plutôt qu'une autre ?"
+            },
+            "angry": {
+              "1": "Un lutin s'est fâché. Qui l'a offensé, et comment s'est-il vengé ?",
+              "2": "Comment votre maison compte-t-elle apaiser le lutin avant l'an prochain ?"
+            }
+          },
+          "pestilence": {
+            "1": "La peste jaune est passée. Quel visage familier manque cet hiver ?",
+            "2": "Votre chevalier a-t-il fui la contagion ou est-il resté auprès de ses gens ?"
+          },
+          "waste": {
+            "1": "Votre terre est gaste. Que dit-on à la cour de ce domaine maudit, et quelle quête pourrait le relever ?",
+            "2": "Votre chevalier revient-il encore sur ces terres mortes ? Qu'y cherche-t-il ?"
+          }
+        },
+        "Harvest": {
+          "critical": {
+            "1": "Une récolte exceptionnelle ! Qui, de l'intendant, de la dame ou des paysans, en revendique le mérite ?",
+            "2": "Que fera votre chevalier de cette abondance : la garder, la partager, ou la faire voir à la cour ?"
+          },
+          "success": {
+            "1": "Une année bien tenue. Quel petit fait de l'année restera dans les mémoires ?",
+            "2": "Qui, parmi vos gens, s'est distingué cette année ?"
+          },
+          "failure": {
+            "1": "L'année a été maigre. À qui la faute, selon ce qu'on murmure au village ?",
+            "2": "Qu'a-t-il manqué cette année : des bras, de la pluie ou de la vigilance ?"
+          },
+          "fumble": {
+            "1": "La récolte est un désastre. Que manque-t-il sur les tables du village cet hiver ?",
+            "2": "Qui a commis l'erreur qui a coûté la récolte, et qu'en a fait votre chevalier ?",
+            "3": "Les paysans ont faim. Que dit-on de leur seigneur au coin du feu ?"
+          }
+        },
+        "Land": {
+          "up": {
+            "1": "Votre terre se relève. À quoi le voit-on en traversant le village ?",
+            "2": "Quel signe de renouveau votre chevalier a-t-il remarqué en rentrant au manoir ?"
+          },
+          "down": {
+            "1": "Votre terre s'appauvrit. Quel premier signe vous a alerté ?",
+            "2": "Qui, au village, est parti chercher une vie meilleure ailleurs ?"
+          },
+          "same": {
+            "1": "La terre ne change guère. Quel coin du domaine votre chevalier aime-t-il le plus ?",
+            "2": "Qu'est-ce qui, sur vos terres, n'a pas changé depuis le temps de votre père ?"
+          },
+          "ravaged": {
+            "1": "La guerre a laissé sa marque. Quelles cicatrices verra-t-on encore dans dix ans ?",
+            "2": "Qui rebâtira ce qui a été détruit, et avec quoi ?"
+          },
+          "wasteNow": {
+            "1": "Six hivers de misère ont fait de votre domaine une terre gaste. Quelle faute, quel malheur ou quelle malédiction en est la cause ?",
+            "2": "Votre chevalier a-t-il compris ce qu'il devra entreprendre pour relever cette terre ?"
+          },
+          "waste": {
+            "1": "Votre terre est gaste. Qui, parmi vos gens, y est resté malgré tout ?"
+          }
+        },
+        "Peasants": {
+          "motivated": {
+            "1": "Les paysans ont travaillé de bon cœur. Qu'a fait votre chevalier pour les y décider ?",
+            "2": "Quelle chanson de moisson parle désormais de votre maison ?"
+          },
+          "squeezed": {
+            "1": "Vous avez pressuré vos paysans. Qui, au village, a payé le prix de votre dureté ?",
+            "2": "Quelle parole amère a-t-on prononcée derrière votre dos ?"
+          },
+          "spared": {
+            "1": "Vous auriez pu les pressurer et vous ne l'avez pas fait. Pourquoi ?",
+            "2": "Les paysans savent-ils ce que vous leur avez épargné ?"
+          },
+          "just": {
+            "1": "Vous avez laissé vos paysans en paix. Quel différend avez-vous dû juger cette année ?",
+            "2": "Quelle sentence de votre chevalier les paysans répètent-ils ?"
+          },
+          "tie": {
+            "1": "Ni la persuasion ni l'autorité n'y ont rien changé. Qui, au village, tient tête à son seigneur ?"
+          }
+        }
+      }
     },
     "Portrait": {
       "Label": "Portrait",

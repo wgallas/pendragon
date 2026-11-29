@@ -69,6 +69,58 @@ export function stewardshipModifier({ war = "none", brownie = "none" }, M) {
   return (M.war[war] ?? 0) + (M.brownie[brownie] ?? 0);
 }
 
+/* -------------------------------------------- */
+/*  État de la terre (d'après Lordly Domains)    */
+/* -------------------------------------------- */
+
+/** Valeur de la terre d'un domaine (12 si elle n'a jamais été suivie). */
+export function landValue(sys, M) {
+  const v = Number(sys?.land?.value);
+  return Number.isFinite(v) ? Math.max(0, Math.min(M.land.max, Math.round(v))) : M.land.start;
+}
+
+/** Palier de la terre : waste, impoverished, poor, normal, rich, bountiful. */
+export function landTier(value, M) {
+  const v = Math.max(0, Math.min(M.land.max, Number(value) || 0));
+  return M.land.tiers.find(t => v >= t.min && v <= t.max) ?? M.land.tiers[0];
+}
+
+/** Modificateur du test de Gestion selon la terre. */
+export function landModifier(value, M) {
+  return landTier(value, M).mod ?? 0;
+}
+
+/**
+ * La terre après l'année : résultat du test de Gestion, puis ravages sur le domaine.
+ * Une réussite ne la fait monter que tant qu'elle est sous 12 ; un échec ne l'use plus quand elle est déjà pauvre.
+ * Six années de suite à 1 en font une terre gaste (0), qui ne bouge plus d'elle-même.
+ * @param {object} prev { value, lowYears }
+ * @param {string|null} outcome critical, success, failure, fumble (null : pas de test)
+ * @param {string} war none, raided, plundered, pillaged
+ * @returns {{before:number, value:number, lowYears:number, gain:number, ravage:number, delta:number,
+ *   waste:boolean, becameWaste:boolean, tierBefore:string, tierAfter:string}}
+ */
+export function nextLand(prev = {}, outcome, war = "none", M) {
+  const C = M.land;
+  const before = landValue({ land: prev }, M);
+  const lowYears = Math.max(0, Number(prev.lowYears) || 0);
+  if (before <= 0) {
+    return { before: 0, value: 0, lowYears, gain: 0, ravage: 0, delta: 0, waste: true, becameWaste: false, tierBefore: "waste", tierAfter: "waste" };
+  }
+  let gain = C.change[outcome] ?? 0;
+  if (outcome === "success" && before >= C.recoverUpTo) gain = 0;
+  if (outcome === "failure" && before < (C.failureFrom ?? 0)) gain = 0;
+  const ravage = C.war[war] ?? 0;
+  let value = Math.max(C.min, Math.min(C.max, before + gain + ravage));
+  let low = value <= C.min ? lowYears + 1 : 0;
+  const becameWaste = low >= C.wasteAfter;
+  if (becameWaste) { value = 0; low = 0; }
+  return {
+    before, value, lowYears: low, gain, ravage, delta: value - before,
+    waste: becameWaste, becameWaste, tierBefore: landTier(before, M).id, tierAfter: landTier(value, M).id
+  };
+}
+
 /** Récolte (Table 3.2) : fonds privés pour ce domaine, famine comprise. */
 export function harvestPrivy(outcome, manors, famine, M) {
   const base = M.harvest[outcome]?.privy ?? 0;

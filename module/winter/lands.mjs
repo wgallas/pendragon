@@ -11,6 +11,7 @@ import { compareOpposed } from "../rules/resolution.mjs";
 import { rollPlain } from "../dice/tests.mjs";
 import { domainsOf, checkLabel } from "../documents/domains.mjs";
 import { postLines, resolveKey, checkKeys } from "./engine.mjs";
+import { writeChronicleSection, esc, answerHtml } from "./chronicle.mjs";
 
 const L = (k) => game.i18n.localize(k);
 const F = (k, d) => game.i18n.format(k, d);
@@ -20,7 +21,57 @@ const num = (v) => String(Math.round(v * 100) / 100).replace(".", ",");
 
 function lands(state) {
   state.lands ??= { rolls: {}, gentleUsed: false, peasants: null, done: false };
+  // Récit pas à pas : l'année (temps, ravages), puis la récolte, puis la terre ; questions et réponses.
+  state.lands.years ??= {};
+  state.lands.reveal ??= {};
+  state.lands.questions ??= {};
+  state.lands.answers ??= {};
   return state.lands;
+}
+
+/**
+ * Une question tirée au hasard parmi les variantes « prefix.1 », « prefix.2 »… (clé gardée dans l'état,
+ * pour que la même question reste affichée).
+ */
+function pickQuestion(prefix) {
+  const keys = [];
+  for (let i = 1; i <= 9 && game.i18n.has(`${prefix}.${i}`); i++) keys.push(`${prefix}.${i}`);
+  return keys.length ? keys[Math.floor(Math.random() * keys.length)] : "";
+}
+
+function ask(st, domainId, beat, prefix) {
+  st.questions[domainId] ??= {};
+  st.questions[domainId][beat] ??= pickQuestion(prefix);
+}
+
+/** Variante de question selon ce que l'année a apporté. */
+function yearCase(y) {
+  if (y.waste) return "waste";
+  if (y.war && y.war !== "none") return `war.${y.war}`;
+  if (y.pestilence && y.pestilence !== "none") return "pestilence";
+  if (y.brownie && y.brownie !== "none") return `brownie.${y.brownie}`;
+  return `weather.${y.weather || "normal"}`;
+}
+
+/**
+ * Hiver commencé avant le récit des terres : l'année se déduit du test déjà fait, et la terre
+ * de son résultat.
+ */
+function upgrade(st, domain) {
+  const r = st.rolls[domain.id];
+  if (!r || r.waste) return;
+  st.years[domain.id] ??= { war: r.war ?? "none", weather: r.weather ?? "normal", weatherDie: r.weatherDie ?? 0, brownie: r.brownie ?? "none", pestilence: r.pestilence ?? "none" };
+  st.reveal[domain.id] ??= 2;
+  r.land ??= R.nextLand(domain.system.land, r.outcome, r.war ?? "none", M());
+}
+
+function landCase(l) {
+  if (l.becameWaste) return "wasteNow";
+  if (l.waste) return "waste";
+  if (l.ravage) return "ravaged";
+  if (l.delta > 0) return "up";
+  if (l.delta < 0) return "down";
+  return "same";
 }
 
 function isPagan(actor) {
@@ -51,15 +102,99 @@ export function rollersFor(actor, domain) {
   return out;
 }
 
+const signed = (v) => (v > 0 ? `+${v}` : `${v}`).replace("-", "−");
+/** Libellé sans sa valeur entre parenthèses (« Razzia (−1) » → « Razzia »). */
+const bare = (label) => String(label).replace(/\s*\([^)]*\)\s*$/, "");
+/** Nom du palier en minuscules, pour le milieu d'une phrase. */
+const tierName = (id) => L(`PDVF.Manor.Land.Tier.${id}`).toLocaleLowerCase("fr");
+
+/**
+ * Le récit d'un domaine en trois temps : l'année, la récolte, la terre. Chaque temps a ses faits,
+ * sa question et la réponse du joueur. Sert à l'assistant et à la chronique.
+ */
+export function beatsFor(actor, state, domain) {
+  const m = M();
+  const st = lands(state);
+  const id = domain.id;
+  const y = st.years[id];
+  const r = st.rolls[id];
+  const q = st.questions[id] ?? {};
+  const a = st.answers[id] ?? {};
+  const beat = (key, lines) => ({ id: key, title: L(`PDVF.Manor.Story.Beat.${key}`), lines, question: q[key] ? L(q[key]) : "", answer: a[key] ?? "" });
+  const out = [];
+  if (!y) return out;
+  if (y.waste) {
+    out.push(beat("year", [L("PDVF.Manor.Land.WasteYear"), L("PDVF.Manor.Land.Desc.waste")]));
+    return out;
+  }
+  const yl = [y.weatherDie
+    ? F("PDVF.Manor.Story.WeatherLine", { weather: bare(L(`PDVF.Manor.Weather.${y.weather}`)), mod: signed(y.weatherDie) })
+    : L(`PDVF.Manor.Story.WeatherPlain.${y.weather || "normal"}`)];
+  if (y.war && y.war !== "none") yl.push(L(`PDVF.Manor.Story.WarLine.${y.war}`));
+  if (y.brownie && y.brownie !== "none") yl.push(L(`PDVF.Manor.Story.BrownieLine.${y.brownie}`));
+  if (y.pestilence && y.pestilence !== "none") yl.push(L(`PDVF.Manor.Story.PestilenceLine.${y.pestilence}`));
+  out.push(beat("year", yl));
+  if (!r) return out;
+  const mods = (r.mods ?? []).map(x => `${x.label} ${signed(x.value)}`).join(", ");
+  out.push(beat("harvest", [
+    F("PDVF.Manor.Story.RollLine", { who: r.rollerName, value: r.value, mods: mods ? ` (${mods})` : "" }),
+    `${F("PDVF.Manor.Winter.Result", { outcome: L(`PDVF.Outcome.${r.outcome}`), privy: num(r.total) })}.`,
+    ...(r.rerolled ? [L("PDVF.Manor.Story.Rerolled")] : [])
+  ]));
+  if ((st.reveal[id] ?? 0) < 3) return out;
+  const l = r.land;
+  const ll = [landLine(domain.name, l)];
+  if (l.ravage) ll.push(F("PDVF.Manor.Land.Ravaged", { value: signed(l.ravage) }));
+  if (!l.becameWaste && l.value === m.land.min && l.lowYears) ll.push(F("PDVF.Manor.Land.LowYears", { n: l.lowYears, max: m.land.wasteAfter }));
+  ll.push(L(`PDVF.Manor.Land.Desc.${l.tierAfter}`));
+  out.push(beat("land", ll));
+  return out;
+}
+
+/** Les paysans de l'année (même forme qu'un temps du récit). */
+function peasantsBeat(state) {
+  const st = lands(state);
+  if (!st.peasants || st.peasants.pending) return null;
+  const q = st.questions._peasants?.peasants;
+  return { id: "peasants", title: L("PDVF.Manor.Winter.Peasants"), lines: [st.peasants.line], question: q ? L(q) : "", answer: st.answers._peasants?.peasants ?? "" };
+}
+
+function beatHtml(b) {
+  const facts = b.lines.map(x => esc(x)).join(" ");
+  const qa = b.question ? `<p><em>${esc(b.question)}</em></p>${answerHtml(b.answer)}` : "";
+  return `<h4>${esc(b.title)}</h4><p>${facts}</p>${qa}`;
+}
+
+/** Section « Les terres » de la chronique de l'hiver (réécrite si on la réinscrit). */
+export async function writeLandsChronicle(actor, state) {
+  const st = lands(state);
+  const parts = [`<h2>${esc(L("PDVF.Manor.Winter.Title"))}</h2>`];
+  for (const d of domainsOf(actor)) {
+    parts.push(`<h3>${esc(d.name)}</h3>`);
+    for (const b of beatsFor(actor, state, d)) parts.push(beatHtml(b));
+  }
+  const pb = peasantsBeat(state);
+  if (pb) parts.push(beatHtml(pb));
+  if (st.done) parts.push(`<p><strong>${esc(F("PDVF.Manor.Winter.Collected", { net: num(st.net ?? 0) }))}</strong></p>`);
+  await writeChronicleSection(actor, state.year, "lands", parts.join(""));
+  st.chronicled = true;
+  return state;
+}
+
 /** Ce que l'assistant affiche pour les terres. */
 export function landsInfo(actor, state) {
   const m = M();
   const st = lands(state);
   const domains = domainsOf(actor).map(d => {
+    upgrade(st, d);
     const roll = st.rolls[d.id] ?? null;
+    const year = st.years[d.id] ?? null;
+    const land = R.landValue(d.system, m);
     return {
       id: d.id, name: d.name, manors: d.system.manors, rent: d.system.income, harvest: d.system.harvest,
-      rollers: rollersFor(actor, d), roll,
+      land, landTier: R.landTier(land, m).id, waste: land <= 0, landMod: R.landModifier(land, m),
+      year, revealed: (st.reveal[d.id] ?? 0) >= 3, questions: st.questions[d.id] ?? {}, answers: st.answers[d.id] ?? {},
+      rollers: rollersFor(actor, d), roll, beats: beatsFor(actor, state, d),
       partsText: roll ? roll.parts.map(p => `${partLabel(p, roll)} ${p.value >= 0 ? "+" : ""}${num(p.value)}`).join(" · ") : "",
       canReroll: !!roll && roll.gentle && !st.gentleUsed && ["failure", "fumble"].includes(roll.outcome) && !st.done,
       famineThreat: !!roll?.harvest?.famineThreat, famineAvoided: !!roll?.famineAvoided,
@@ -71,8 +206,8 @@ export function landsInfo(actor, state) {
   const just = Number(actor.system.traits?.just?.value) || 0;
   const charityCost = manors * m.charity.largesse.cost;
   return {
-    domains, manors, done: st.done, allRolled: domains.every(d => d.roll),
-    peasants: st.peasants, mustBeJust: just >= 16,
+    domains, manors, done: st.done, allRolled: domains.every(d => d.roll && (st.reveal[d.id] ?? 0) >= 3),
+    peasants: st.peasants, peasantsBeat: peasantsBeat(state), chronicled: !!st.chronicled, mustBeJust: just >= 16,
     squeeze: R.squeezeTraits(actor.system.traits, m).map(t => ({ ...t, label: checkLabel(t.key) })),
     charityCost,
     wages: sys.reduce((s, x) => s + R.staffCost(x, m), 0),
@@ -89,18 +224,62 @@ function partLabel(p, roll) {
   return L(`PDVF.Manor.Period.${p.label}`);
 }
 
-/** Test de Gestion d'un domaine. */
+/**
+ * L'année d'un domaine : le temps (±1D3 lancé), les ravages, le lutin, la peste.
+ * Une terre gaste n'a plus d'année : ni test ni revenu.
+ */
+export async function landYear(actor, state, domainId, { war = "none", weather = "normal", brownie = "none", pestilence = "none" } = {}) {
+  const st = lands(state);
+  if (st.done || st.years[domainId]) return state;
+  const domain = actor.items.get(domainId);
+  if (!domain) return state;
+  const m = M();
+  if (R.landValue(domain.system, m) <= 0) {
+    st.years[domainId] = { waste: true };
+    const land = R.nextLand(domain.system.land, null, "none", m);
+    st.rolls[domainId] = { waste: true, outcome: null, total: 0, parts: [], land, mods: [], value: 0, modifier: 0, rollerName: "" };
+    st.reveal[domainId] = 3;
+    ask(st, domainId, "year", "PDVF.Manor.Story.Year.waste");
+    return state;
+  }
+  let weatherDie = 0;
+  if (m.weather[weather]) {
+    const w = await new Roll(m.weather[weather].replace(/^[+]/, "")).evaluate();
+    weatherDie = w.total;
+    await w.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `${domain.name} — ${L(`PDVF.Manor.Weather.${weather}`)}` });
+  }
+  st.years[domainId] = { war, weather, weatherDie, brownie, pestilence };
+  st.reveal[domainId] = 1;
+  ask(st, domainId, "year", `PDVF.Manor.Story.Year.${yearCase(st.years[domainId])}`);
+  return state;
+}
+
+/** Test de Gestion d'un domaine (après son année). */
 export async function landRoll(actor, state, domainId, opts = {}) {
   const st = lands(state);
-  if (st.done || st.rolls[domainId]) return state;
+  if (st.done || st.rolls[domainId] || !st.years[domainId]) return state;
   const domain = actor.items.get(domainId);
   if (!domain) return state;
   const r = await rollLand(actor, state, domain, opts);
   st.rolls[domainId] = r;
+  st.reveal[domainId] = 2;
+  ask(st, domainId, "harvest", `PDVF.Manor.Story.Harvest.${r.outcome}`);
   return state;
 }
 
-/** Une dame relance une fois par hiver un test de Gestion raté. */
+/** Ce que devient la terre (aucun jet : le résultat de la récolte et les ravages suffisent). */
+export function landReveal(actor, state, domainId) {
+  const st = lands(state);
+  const domain = actor.items.get(domainId);
+  if (domain) upgrade(st, domain);
+  const r = st.rolls[domainId];
+  if (!r) return state;
+  st.reveal[domainId] = 3;
+  ask(st, domainId, "land", `PDVF.Manor.Story.Land.${landCase(r.land)}`);
+  return state;
+}
+
+/** Une dame relance une fois par hiver un test de Gestion raté (même année : le temps n'est pas relancé). */
 export async function landReroll(actor, state, domainId) {
   const st = lands(state);
   const prev = st.rolls[domainId];
@@ -108,30 +287,45 @@ export async function landReroll(actor, state, domainId) {
   const domain = actor.items.get(domainId);
   st.rolls[domainId] = { ...(await rollLand(actor, state, domain, prev)), rerolled: true };
   st.gentleUsed = true;
+  // Nouvelle récolte, nouvelles questions.
+  if (st.questions[domainId]) { delete st.questions[domainId].harvest; delete st.questions[domainId].land; }
+  ask(st, domainId, "harvest", `PDVF.Manor.Story.Harvest.${st.rolls[domainId].outcome}`);
+  if ((st.reveal[domainId] ?? 0) >= 3) ask(st, domainId, "land", `PDVF.Manor.Story.Land.${landCase(st.rolls[domainId].land)}`);
   return state;
 }
 
-async function rollLand(actor, state, domain, { roller = "knight", value = null, war = "none", weather = "normal", brownie = "none", pestilence = "none", gentle = false }) {
+async function rollLand(actor, state, domain, { roller = "knight", value = null, gentle = false }) {
   const m = M();
+  const year = lands(state).years[domain.id] ?? {};
+  const { war = "none", weather = "normal", weatherDie = 0, brownie = "none", pestilence = "none" } = year;
   const who = rollersFor(actor, domain).find(o => o.id === roller) ?? rollersFor(actor, domain)[0];
   const base = who.id === "other" ? Math.max(0, Number(value) || 0) : who.value;
-  let modifier = R.stewardshipModifier({ war, brownie }, m);
-  let weatherDie = 0;
-  if (m.weather[weather]) {
-    const w = await new Roll(m.weather[weather].replace(/^[+]/, "")).evaluate();
-    weatherDie = w.total;
-    await w.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `${domain.name} — ${L(`PDVF.Manor.Weather.${weather}`)}` });
-    modifier += weatherDie;
-  }
+  const landBefore = R.landValue(domain.system, m);
+  const mods = [
+    { id: "war", value: m.war[war] ?? 0, label: bare(L(`PDVF.Manor.War.${war}`)) },
+    { id: "weather", value: weatherDie, label: bare(L(`PDVF.Manor.Weather.${weather}`)) },
+    { id: "brownie", value: m.brownie[brownie] ?? 0, label: bare(L(`PDVF.Manor.Brownie.${brownie}`)) },
+    { id: "land", value: R.landModifier(landBefore, m), label: F("PDVF.Manor.Land.ModLabel", { tier: tierName(R.landTier(landBefore, m).id) }) }
+  ].filter(x => x.value);
+  const modifier = mods.reduce((a, x) => a + x.value, 0);
   const t = await rollPlain({
     actor, name: who.id === "knight" ? actor.name : who.name, label: L("PDVF.Skill.stewardship"), value: base, modifier,
     title: `${L("PDVF.Manor.Winter.Title")} — ${domain.name}`
   });
   const b = R.privyBreakdown(domain.system, t.outcome, state.year, { pestilence }, m);
   return {
-    roller: who.id, rollerName: who.name, value: base, modifier, war, weather, weatherDie, brownie, pestilence, gentle: !!gentle,
-    outcome: t.outcome, parts: b.parts, total: b.total, harvest: b.harvest, famineAvoided: false
+    roller: who.id, rollerName: who.name, value: base, modifier, mods, war, weather, weatherDie, brownie, pestilence, gentle: !!gentle,
+    outcome: t.outcome, parts: b.parts, total: b.total, harvest: b.harvest, famineAvoided: false,
+    land: R.nextLand(domain.system.land, t.outcome, war, m)
   };
+}
+
+/** Réponse du joueur à une question du récit (gardée jusqu'à la chronique). */
+export function setAnswer(state, domainId, beat, text) {
+  const st = lands(state);
+  st.answers[domainId] ??= {};
+  st.answers[domainId][beat] = String(text ?? "");
+  return state;
 }
 
 /** Payer 1 £ par manoir pour éviter la famine annoncée (payé à l'encaissement). */
@@ -177,6 +371,7 @@ export async function peasants(actor, state, choice, { traits = [] } = {}) {
     if (["critical", "success"].includes(t.outcome)) await actor.markExperience("trait.just.left");
     st.peasants = { kind: "just", pounds: 0, line: F("PDVF.Manor.Winter.JustDone", { outcome: L(`PDVF.Outcome.${t.outcome}`) }) };
   }
+  if (st.peasants && !st.peasants.pending) ask(st, "_peasants", "peasants", `PDVF.Manor.Story.Peasants.${st.peasants.kind}`);
   return state;
 }
 
@@ -190,6 +385,7 @@ export async function collectLands(actor, state, { charity = {}, maintain = true
   const m = M();
   const doms = domainsOf(actor);
   if (doms.some(d => !st.rolls[d.id])) { ui.notifications.warn(L("PDVF.Manor.Winter.RollAll")); return state; }
+  for (const d of doms) { upgrade(st, d); if ((st.reveal[d.id] ?? 0) < 3) landReveal(actor, state, d.id); }
   const manors = manorCount(actor);
   const lines = [];
   let net = 0;
@@ -198,25 +394,32 @@ export async function collectLands(actor, state, { charity = {}, maintain = true
   for (const d of doms) {
     const r = st.rolls[d.id];
     const s = d.system;
-    net += r.total;
-    lines.push(F("PDVF.Manor.Winter.Line", { name: d.name, privy: num(r.total) }));
-    if (r.famineAvoided) famineCost += m.famine.preventCost * Math.max(1, s.manors);
-    if (r.harvest.famineStarts) lines.push(F("PDVF.Manor.Winter.FamineStarts", { name: d.name }));
-    if (r.harvest.famineEnds) lines.push(L("PDVF.Manor.Winter.FamineEnds"));
+    if (r.waste) lines.push(F("PDVF.Manor.Land.LineWaste", { name: d.name }));
+    else {
+      net += r.total;
+      lines.push(F("PDVF.Manor.Winter.Line", { name: d.name, privy: num(r.total) }));
+      lines.push(landLine(d.name, r.land));
+      if (r.famineAvoided) famineCost += m.famine.preventCost * Math.max(1, s.manors);
+      if (r.harvest.famineStarts) lines.push(F("PDVF.Manor.Winter.FamineStarts", { name: d.name }));
+      if (r.harvest.famineEnds) lines.push(L("PDVF.Manor.Winter.FamineEnds"));
+    }
     wages += R.staffCost(s, m);
     maint += maintain ? R.enhancementUpkeep(s, m, state.year) : 0;
     const enh = R.maintainEnhancements(d._source.system.enhancements, state.year, maintain, m);
     enh.filter(e => e.ruinedNow).forEach(e => ruined.push(e.name || L(`PDVF.Manor.Enhancement.${e.type}`)));
     const ledger = foundry.utils.deepClone(d._source.system.ledger ?? []);
-    ledger.push({ year: state.year, income: r.total, note: `${L("PDVF.Skill.stewardship")} : ${L(`PDVF.Outcome.${r.outcome}`)}` });
-    await d.update({
-      "system.harvest": {
+    ledger.push(r.waste
+      ? { year: state.year, income: 0, land: 0, note: L("PDVF.Manor.Land.Tier.waste") }
+      : { year: state.year, income: r.total, land: r.land.value, note: `${L("PDVF.Skill.stewardship")} : ${L(`PDVF.Outcome.${r.outcome}`)}` });
+    const changes = { "system.enhancements": enh.map(({ ruinedNow, ...e }) => e), "system.ledger": ledger };
+    if (!r.waste) {
+      changes["system.land"] = { value: r.land.value, lowYears: r.land.lowYears };
+      changes["system.harvest"] = {
         fumbles: r.harvest.fumbles, famine: r.harvest.famine,
         famineNext: r.harvest.famineThreat && !r.famineAvoided, hunger: r.outcome === "fumble"
-      },
-      "system.enhancements": enh.map(({ ruinedNow, ...e }) => e),
-      "system.ledger": ledger
-    });
+      };
+    }
+    await d.update(changes);
   }
   const pz = st.peasants?.pending ? 0 : (st.peasants?.pounds ?? 0);
   if (pz) { net += pz; lines.push(F("PDVF.Manor.Winter.LinePeasants", { pounds: pz })); }
@@ -237,7 +440,16 @@ export async function collectLands(actor, state, { charity = {}, maintain = true
   st.charity = gifts;
   st.lines = lines;
   await postLines(actor, L("PDVF.Manor.Winter.Title"), [...lines, F("PDVF.Manor.Winter.Collected", { net: num(net) })]);
+  await writeLandsChronicle(actor, state);
   return state;
+}
+
+/** Ligne de bilan de la terre : « La terre de X : Normale (12) → Pauvre (6). » */
+export function landLine(name, l) {
+  const tier = (v) => `${tierName(R.landTier(v, M()).id)} (${v})`;
+  if (l.becameWaste) return F("PDVF.Manor.Land.LineBecameWaste", { name });
+  if (!l.delta) return F("PDVF.Manor.Land.LineSame", { name, tier: tier(l.value) });
+  return F("PDVF.Manor.Land.LineChange", { name, before: tier(l.before), after: tier(l.value) });
 }
 
 /** Tests annuels des embellissements (et investissements qui en donnent), avant l'expérience. */

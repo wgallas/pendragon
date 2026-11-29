@@ -113,6 +113,13 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     });
     const soldiers = s.soldiers.map((r, index) => ({ ...r, index, choices: choicesFor("soldiers", r.type), pay: num((m.soldiers[r.type] ?? 0) * r.count) }));
     const dv = R.defensiveValue(s, m);
+    const landV = R.landValue(s, m);
+    const tier = R.landTier(landV, m).id;
+    const landMod = R.landModifier(landV, m);
+    const land = {
+      tier, label: `${L(`PDVF.Manor.Land.Tier.${tier}`)} (${landV})`, desc: L(`PDVF.Manor.Land.Desc.${tier}`),
+      modLabel: landMod ? F("PDVF.Manor.Land.ModLine", { mod: landMod > 0 ? `+${landMod}` : `−${Math.abs(landMod)}` }) : ""
+    };
     const due = R.mesnieDue(s.income, m);
 
     return Object.assign(context, {
@@ -129,7 +136,7 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         living: L(`PDVF.Living.${info.living}`), passive: info.passive,
         title: L(`PDVF.Domain.Title.${info.title}`), glory: PDVF.titleGlory[info.title] ?? 0
       }),
-      favorValue: R.landFavor(s.income, s.tenure),
+      favorValue: R.landFavor(s.income, s.tenure), land,
       ledger: s.ledger.map((l, i) => ({ ...l, index: i })).reverse(),
       isFief: s.tenure === "fief",
       investments, enhancements, improvements, features, defenses, professionals, soldiers,

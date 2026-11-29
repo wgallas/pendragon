@@ -26,6 +26,11 @@ export class DomaineData extends foundry.abstract.TypeDataModel {
         famine: new fields.BooleanField({ initial: false }),
         famineNext: new fields.BooleanField({ initial: false })
       }),
+      // État de la terre (1 à 20, 0 = terre gaste) et hivers de suite au plus bas.
+      land: new fields.SchemaField({
+        value: num(PDVF.manor?.land?.start ?? 12, { integer: true, min: 0, max: 20 }),
+        lowYears: num(0, { integer: true, min: 0 })
+      }),
       investments: new fields.ArrayField(new fields.SchemaField({
         type: str(), name: str(), paid: num(0, { min: 0 }), cost: num(10, { min: 0 }),
         check: str(), lastFunded: year(), destroyed: new fields.BooleanField({ initial: false }), notes: str()
@@ -55,6 +60,7 @@ export class DomaineData extends foundry.abstract.TypeDataModel {
       ledger: new fields.ArrayField(new fields.SchemaField({
         year: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
         income: num(0),
+        land: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
         note: str()
       })),
       description: str(),

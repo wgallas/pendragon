@@ -3,6 +3,7 @@
  * tableau de suivi, clôture (l'année de jeu avance : chevaliers, écuyers et chevaux vieillissent).
  */
 import { SYSTEM_ID } from "../config.mjs";
+import { onChronicleSocket } from "./chronicle.mjs";
 import * as E from "./engine.mjs";
 import { openWinterWizard, WinterWizard } from "./wizard.mjs";
 import { expireAppBonus } from "./money.mjs";
@@ -121,6 +122,7 @@ export async function closeWinter() {
 export function onWinterSocket(data) {
   if (data?.type === "winterOpen") return openOwnWizards();
   if (data?.type === "winterUpdate") return E.onWinterUpdate(data);
+  if (data?.type === "winterChronicle") return onChronicleSocket(data);
 }
 
 /** Côté joueur : ouvre l'assistant de chacun de ses chevaliers qui n'a pas fini. */

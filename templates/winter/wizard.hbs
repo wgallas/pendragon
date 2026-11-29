@@ -276,15 +276,21 @@
           {{else}}
           <h4 class="pdvf-h4">{{lands.charityLabel}}</h4>
           <div class="pdvf-wiz-inline wrap">
-            <label class="pdvf-check"><input type="checkbox" name="charity-largesse"> {{localize "PDVF.Manor.Winter.Largesse"}}</label>
-            <label class="pdvf-check"><input type="checkbox" name="charity-poor"> {{localize "PDVF.Manor.Winter.Poor"}}</label>
-            <label class="pdvf-check"><input type="checkbox" name="charity-church"> {{localize "PDVF.Manor.Winter.Church"}}</label>
+            <label class="pdvf-check"><input type="checkbox" name="charity-largesse" {{checked lands.moodCharity.largesse}} {{#if lands.moodDone}}disabled{{/if}}> {{localize "PDVF.Manor.Winter.Largesse"}}</label>
+            <label class="pdvf-check"><input type="checkbox" name="charity-poor" {{checked lands.moodCharity.poor}} {{#if lands.moodDone}}disabled{{/if}}> {{localize "PDVF.Manor.Winter.Poor"}}</label>
+            <label class="pdvf-check"><input type="checkbox" name="charity-church" {{checked lands.moodCharity.church}} {{#if lands.moodDone}}disabled{{/if}}> {{localize "PDVF.Manor.Winter.Church"}}</label>
           </div>
           <p class="pdvf-hint">{{localize "PDVF.Manor.Winter.CharityHint"}}</p>
+          {{#unless lands.moodDone}}
+          <p class="pdvf-hint">{{localize "PDVF.Manor.Village.Hint"}}</p>
+          <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="villageMood" {{#unless lands.moodReady}}disabled data-tooltip="{{localize 'PDVF.Manor.Village.NotYet'}}"{{/unless}}><i class="fa-solid fa-people-group" aria-hidden="true"></i> {{localize "PDVF.Manor.Village.Listen"}}</button></div>
+          {{else}}
+          <p class="pdvf-hint">{{localize "PDVF.Manor.Village.DoneHint"}}</p>
+          {{/unless}}
           <h4 class="pdvf-h4">{{localize "PDVF.Manor.Winter.Costs"}}</h4>
           <p>{{lands.wagesLabel}}</p>
           {{#if lands.maintenance}}<label class="pdvf-check"><input type="checkbox" name="maintain" checked> {{lands.maintainLabel}}</label>{{/if}}
-          <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landCollect" {{#unless lands.allRolled}}disabled data-tooltip="{{localize 'PDVF.Manor.Story.RollAll'}}"{{/unless}}>{{localize "PDVF.Manor.Winter.Collect"}}</button></div>
+          <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landCollect" {{#unless lands.moodDone}}disabled data-tooltip="{{localize 'PDVF.Manor.Village.First'}}"{{/unless}}>{{localize "PDVF.Manor.Winter.Collect"}}</button></div>
           {{/if}}
         </div>
       </section>

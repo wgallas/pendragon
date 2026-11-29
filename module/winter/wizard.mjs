@@ -391,6 +391,9 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           roller: val("roller"), value: Number(val("value")) || 0, gentle: !!group.querySelector('[name="gentle"]')?.checked
         }); break;
         case "landReveal": Lands.landReveal(actor, st, target.dataset.id); break;
+        case "villageMood": await Lands.villageMood(actor, st, {
+          charity: Object.fromEntries(["largesse", "poor", "church"].map(k => [k, !!group.querySelector(`[name="charity-${k}"]`)?.checked]))
+        }); break;
         case "landChronicle": await Lands.writeLandsChronicle(actor, st); break;
         case "openChronicle": openChronicle(actor, st.year); break;
         case "landReroll": await Lands.landReroll(actor, st, target.dataset.id); break;

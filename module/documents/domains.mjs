@@ -3,6 +3,8 @@
  */
 import { PDVF, SYSTEM_ID } from "../config.mjs";
 import * as R from "../rules/domains.mjs";
+import * as PV from "../rules/peasants.mjs";
+import { CREATION } from "../creation/data.mjs";
 
 const L = (k) => game.i18n.localize(k);
 const F = (k, d) => game.i18n.format(k, d);
@@ -151,4 +153,74 @@ export async function rollTable(domain, list) {
   const period = entry?.period ? ` (${L(`PDVF.Manor.PeriodReq.${entry.period}`)})` : "";
   await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: domain.parent ?? undefined }), flavor: `${domain.name} — ${L(`PDVF.Manor.Section.${list}`)} : ${label}${period}` });
   return entry;
+}
+
+/* -------------------------------------------- */
+/*  Gens du domaine et voisins                   */
+/* -------------------------------------------- */
+
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+/** Le seigneur du domaine (le chevalier qui le tient), s'il y en a un. */
+function lordOf(domain) {
+  return domain.parent?.type === "chevalier" ? domain.parent : null;
+}
+
+/**
+ * Attitude envers le seigneur : 3D6 + modificateurs (traits du seigneur à 16+, passions des paysans pour
+ * les gens du domaine, même suzerain pour un voisin). Le jet part dans le chat.
+ */
+async function rollAttitude(domain, kind, extra, label) {
+  const m = PDVF.manor;
+  const lord = lordOf(domain);
+  const mod = PV.attitudeModifier(lord?.system.traits ?? {}, m.attitudes[kind], extra);
+  const roll = await new Roll(`3d6${mod ? (mod > 0 ? ` + ${mod}` : ` - ${Math.abs(mod)}`) : ""}`).evaluate();
+  const attitude = PV.attitudeFor(roll.total, m.attitudes);
+  await roll.toMessage({
+    speaker: ChatMessage.getSpeaker({ actor: lord ?? undefined }),
+    flavor: `${label} — ${L(`PDVF.Manor.Attitude.${attitude}`)}`
+  });
+  return attitude;
+}
+
+/** Une figure du domaine (rôle donné ou tiré au hasard), avec son nom, son trait marquant et son attitude. */
+export async function drawPerson(domain, role = null, rows = null) {
+  const m = PDVF.manor;
+  const P = m.people;
+  const taken = new Set((rows ?? domain.system.people ?? []).map(x => x.role));
+  role ??= pick(P.others.filter(r => !taken.has(r)).length ? P.others.filter(r => !taken.has(r)) : P.others);
+  const lord = lordOf(domain);
+  if (role === "priest" && lord && (lord.system.biography?.religion || "christian") !== "christian") role = "druid";
+  const names = PDVF.creation?.names ?? CREATION.names;
+  const name = pick(P.female.includes(role) ? names.female : names.male) ?? "";
+  const used = new Set((rows ?? domain.system.people ?? []).map(x => x.quirk));
+  const quirks = Array.from({ length: P.quirks }, (_, i) => L(`PDVF.Manor.People.Quirk.${i + 1}`));
+  const quirk = pick(quirks.filter(q => !used.has(q)).length ? quirks.filter(q => !used.has(q)) : quirks);
+  const pz = PV.peasantsOf(domain.system, m.village);
+  const extra = pz.love > 0 ? m.attitudes.love : pz.hate > 0 ? m.attitudes.hate : 0;
+  const label = F("PDVF.Manor.People.Label", { name, role: L(`PDVF.Manor.People.RoleOf.${role}`) });
+  const attitude = await rollAttitude(domain, "people", extra, label);
+  return { role, name, quirk, attitude, notes: "" };
+}
+
+/** Les gens du domaine : le prévôt, le prêtre et deux autres figures (seulement celles qui manquent). */
+export async function drawPeople(domain) {
+  const P = PDVF.manor.people;
+  const rows = foundry.utils.deepClone(domain._source.system.people ?? []);
+  for (const role of P.always) {
+    const r = role === "priest" ? ["priest", "druid"] : [role];
+    if (!rows.some(x => r.includes(x.role))) rows.push(await drawPerson(domain, role, rows));
+  }
+  while (rows.length < P.count) rows.push(await drawPerson(domain, null, rows));
+  return domain.update({ "system.people": rows });
+}
+
+/** Un voisin : un chevalier des environs et son attitude (même suzerain : +3). */
+export async function drawNeighbor(domain, { sameLord = true } = {}) {
+  const m = PDVF.manor;
+  const name = F("PDVF.Manor.Neighbor.Sir", { name: pick((PDVF.creation?.names ?? CREATION.names).male) });
+  const attitude = await rollAttitude(domain, "neighbors", sameLord ? m.attitudes.sameLord : 0, name);
+  const rows = foundry.utils.deepClone(domain._source.system.neighbors ?? []);
+  rows.push({ name, holding: "", attitude, notes: "" });
+  return domain.update({ "system.neighbors": rows });
 }

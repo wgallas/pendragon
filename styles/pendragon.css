@@ -1401,6 +1401,11 @@
 .pendragon-vf .pdvf-domain-land { align-items: flex-start; }
 .pendragon-vf .pdvf-domain-land .pdvf-field { width: 120px; }
 .pendragon-vf .pdvf-land-desc { flex: 1 1 280px; margin: 0; font-size: 14px; }
+.pendragon-vf .pdvf-domain-people input[type="text"], .pendragon-vf .pdvf-domain-people select { width: 100%; }
+.pendragon-vf select.pdvf-attitude-hostile { color: var(--pdvf-vermilion-dark); font-weight: 600; }
+.pendragon-vf select.pdvf-attitude-wary { color: var(--pdvf-vermilion); }
+.pendragon-vf select.pdvf-attitude-trusting, .pendragon-vf select.pdvf-attitude-devoted { color: #2F4A1E; }
+.pendragon-vf select.pdvf-attitude-devoted { font-weight: 600; }
 
 /* Portrait (onglet Lignée) */
 .pendragon-vf .pdvf-portrait-block { display: flex; gap: 18px; align-items: flex-start; margin: 0 0 16px; }

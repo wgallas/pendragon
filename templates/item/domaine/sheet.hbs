@@ -47,6 +47,14 @@
       </div>
       <p class="pdvf-hint">{{localize "PDVF.Manor.Land.SheetHint"}}</p>
 
+      <h3 class="pdvf-h3">{{localize "PDVF.Manor.Village.Section"}}</h3>
+      <div class="pdvf-wiz-inline wrap pdvf-domain-land">
+        <label class="pdvf-field"><span>{{localize "PDVF.Manor.Village.Passion.loyalty"}}</span><input type="number" name="system.peasants.loyalty" value="{{peasants.loyalty}}" step="1" min="0" max="20"></label>
+        <label class="pdvf-field"><span>{{localize "PDVF.Manor.Village.Passion.love"}}</span><input type="number" name="system.peasants.love" value="{{peasants.love}}" step="1" min="0" max="20"></label>
+        <label class="pdvf-field"><span>{{localize "PDVF.Manor.Village.Passion.hate"}}</span><input type="number" name="system.peasants.hate" value="{{peasants.hate}}" step="1" min="0" max="20"></label>
+      </div>
+      <p class="pdvf-hint">{{localize "PDVF.Manor.Village.SheetHint"}}</p>
+
       <h3 class="pdvf-h3">{{localize "PDVF.Manor.Section.Harvest"}}</h3>
       <div class="pdvf-wiz-inline wrap pdvf-domain-harvest">
         <label class="pdvf-field"><span>{{localize "PDVF.Manor.Fumbles"}}</span><input type="number" name="system.harvest.fumbles" value="{{system.harvest.fumbles}}" step="1" min="0"></label>
@@ -183,6 +191,59 @@
 
     {{!-- Gens --}}
     <section class="tab {{tab.people}}" data-group="domain" data-tab="people">
+      <h3 class="pdvf-h3">{{localize "PDVF.Manor.People.Section"}}</h3>
+      {{#if people.length}}
+      <table class="pdvf-wiz-table compact pdvf-domain-table fixed pdvf-domain-people"><colgroup><col style="width:17%"><col style="width:15%"><col style="width:24%"><col style="width:14%"><col><col style="width:36px"></colgroup>
+        <thead><tr><th scope="col">{{localize "PDVF.Manor.People.RoleCol"}}</th><th scope="col">{{localize "PDVF.Manor.Name"}}</th><th scope="col">{{localize "PDVF.Manor.People.QuirkCol"}}</th><th scope="col">{{localize "PDVF.Manor.People.AttitudeCol"}}</th><th scope="col">{{localize "PDVF.Manor.People.NotesCol"}}</th><th></th></tr></thead>
+        <tbody>
+          {{#each people}}
+          <tr>
+            <td><select name="system.people.{{index}}.role" aria-label="{{localize 'PDVF.Manor.People.RoleCol'}}">{{#each roles}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+            <td><input type="text" name="system.people.{{index}}.name" value="{{name}}" aria-label="{{localize 'PDVF.Manor.Name'}}"></td>
+            <td><input type="text" name="system.people.{{index}}.quirk" value="{{quirk}}" aria-label="{{localize 'PDVF.Manor.People.QuirkCol'}}"></td>
+            <td><select name="system.people.{{index}}.attitude" class="pdvf-attitude-{{attitude}}" aria-label="{{localize 'PDVF.Manor.People.AttitudeCol'}}">{{#each attitudes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+            <td><input type="text" name="system.people.{{index}}.notes" value="{{notes}}" placeholder="{{why}}" aria-label="{{localize 'PDVF.Manor.People.NotesCol'}}"></td>
+            <td>{{#if ../editable}}<button type="button" class="pdvf-icon-btn" data-action="deleteRow" data-list="people" data-index="{{index}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      <p class="pdvf-hint">{{localize "PDVF.Manor.People.Hint"}}</p>
+      {{#if editable}}
+      <div class="pdvf-wiz-inline wrap">
+        <button type="button" class="pdvf-btn" data-action="drawPeople"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{localize "PDVF.Manor.People.Draw"}}</button>
+        <button type="button" class="pdvf-btn" data-action="drawPerson">{{localize "PDVF.Manor.People.DrawOne"}}</button>
+        <button type="button" class="pdvf-btn pdvf-mini" data-action="addRow" data-list="people">{{localize "PDVF.Manor.Add"}}</button>
+      </div>
+      {{/if}}
+
+      <h3 class="pdvf-h3">{{localize "PDVF.Manor.Neighbor.Section"}}</h3>
+      {{#if neighbors.length}}
+      <table class="pdvf-wiz-table compact pdvf-domain-table fixed pdvf-domain-people"><colgroup><col style="width:20%"><col style="width:20%"><col style="width:14%"><col><col style="width:36px"></colgroup>
+        <thead><tr><th scope="col">{{localize "PDVF.Manor.Name"}}</th><th scope="col">{{localize "PDVF.Manor.Neighbor.Holding"}}</th><th scope="col">{{localize "PDVF.Manor.People.AttitudeCol"}}</th><th scope="col">{{localize "PDVF.Manor.People.NotesCol"}}</th><th></th></tr></thead>
+        <tbody>
+          {{#each neighbors}}
+          <tr>
+            <td><input type="text" name="system.neighbors.{{index}}.name" value="{{name}}" aria-label="{{localize 'PDVF.Manor.Name'}}"></td>
+            <td><input type="text" name="system.neighbors.{{index}}.holding" value="{{holding}}" aria-label="{{localize 'PDVF.Manor.Neighbor.Holding'}}"></td>
+            <td><select name="system.neighbors.{{index}}.attitude" class="pdvf-attitude-{{attitude}}" aria-label="{{localize 'PDVF.Manor.People.AttitudeCol'}}">{{#each attitudes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+            <td><input type="text" name="system.neighbors.{{index}}.notes" value="{{notes}}" placeholder="{{why}}" aria-label="{{localize 'PDVF.Manor.People.NotesCol'}}"></td>
+            <td>{{#if ../editable}}<button type="button" class="pdvf-icon-btn" data-action="deleteRow" data-list="neighbors" data-index="{{index}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      <p class="pdvf-hint">{{localize "PDVF.Manor.Neighbor.Hint"}}</p>
+      {{#if editable}}
+      <div class="pdvf-wiz-inline wrap">
+        <label class="pdvf-check"><input type="checkbox" data-same-lord checked> {{localize "PDVF.Manor.Neighbor.SameLord"}}</label>
+        <button type="button" class="pdvf-btn" data-action="drawNeighbor"><i class="fa-solid fa-dice" aria-hidden="true"></i> {{localize "PDVF.Manor.Neighbor.Draw"}}</button>
+        <button type="button" class="pdvf-btn pdvf-mini" data-action="addRow" data-list="neighbors">{{localize "PDVF.Manor.Add"}}</button>
+      </div>
+      {{/if}}
+
       <h3 class="pdvf-h3">{{localize "PDVF.Manor.Section.Staff"}}</h3>
       {{#if professionals.length}}
       <table class="pdvf-wiz-table compact pdvf-domain-table fixed"><colgroup><col style="width:26%"><col><col style="width:150px"><col style="width:80px"><col style="width:56px"><col style="width:36px"></colgroup>

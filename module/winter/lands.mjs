@@ -7,6 +7,7 @@
  */
 import { PDVF, SYSTEM_ID } from "../config.mjs";
 import * as R from "../rules/domains.mjs";
+import * as V from "../rules/peasants.mjs";
 import { compareOpposed } from "../rules/resolution.mjs";
 import { rollPlain } from "../dice/tests.mjs";
 import { domainsOf, checkLabel } from "../documents/domains.mjs";
@@ -148,6 +149,19 @@ export function beatsFor(actor, state, domain) {
   if (!l.becameWaste && l.value === m.land.min && l.lowYears) ll.push(F("PDVF.Manor.Land.LowYears", { n: l.lowYears, max: m.land.wasteAfter }));
   ll.push(L(`PDVF.Manor.Land.Desc.${l.tierAfter}`));
   out.push(beat("land", ll));
+  const mo = st.mood?.[id];
+  if (mo && !mo.waste) {
+    out.push(beat("village", mo.lines));
+    if (mo.figure) {
+      const f = mo.figure;
+      const att = (x) => L(`PDVF.Manor.Attitude.${x}`).toLocaleLowerCase("fr");
+      const fl = [];
+      if (f.quirk) fl.push(f.quirk);
+      fl.push(f.before === f.after ? F("PDVF.Manor.People.AttitudeSame", { attitude: att(f.after) })
+        : F("PDVF.Manor.People.AttitudeShift", { before: att(f.before), after: att(f.after) }));
+      out.push({ id: "figure", title: figureLabel(f), lines: fl, question: q.figure ? L(q.figure) : "", answer: a.figure ?? "" });
+    }
+  }
   return out;
 }
 
@@ -208,6 +222,8 @@ export function landsInfo(actor, state) {
   return {
     domains, manors, done: st.done, allRolled: domains.every(d => d.roll && (st.reveal[d.id] ?? 0) >= 3),
     peasants: st.peasants, peasantsBeat: peasantsBeat(state), chronicled: !!st.chronicled, mustBeJust: just >= 16,
+    moodDone: !!st.mood, moodCharity: Object.fromEntries((st.moodCharity ?? []).map(k => [k, true])),
+    moodReady: domains.every(d => d.roll) && !!st.peasants && !st.peasants.pending,
     squeeze: R.squeezeTraits(actor.system.traits, m).map(t => ({ ...t, label: checkLabel(t.key) })),
     charityCost,
     wages: sys.reduce((s, x) => s + R.staffCost(x, m), 0),
@@ -328,6 +344,141 @@ export function setAnswer(state, domainId, beat, text) {
   return state;
 }
 
+/* -------------------------------------------- */
+/*  L'humeur des villages                        */
+/* -------------------------------------------- */
+
+const PASSION = (key) => L(`PDVF.Manor.Village.Passion.${key}`);
+
+async function d(formula) {
+  return (await new Roll(formula).evaluate()).total;
+}
+
+/**
+ * L'humeur des villages de chaque domaine, après le choix envers les paysans et la charité :
+ * leurs passions bougent, la Haine ou l'Amour sont testés, une figure du domaine réagit.
+ * Les effets (passions, attitudes, fonds privés, terre) s'appliquent à l'encaissement.
+ */
+export async function villageMood(actor, state, { charity = {} } = {}) {
+  const st = lands(state);
+  if (st.done || st.mood) return state;
+  const doms = domainsOf(actor);
+  if (doms.some(x => !st.rolls[x.id]) || (doms.length && !st.peasants) || st.peasants?.pending) {
+    ui.notifications.warn(L("PDVF.Manor.Village.NotYet"));
+    return state;
+  }
+  const m = M();
+  const C = m.village;
+  const kind = st.peasants?.kind;
+  st.moodCharity = ["largesse", "poor", "church"].filter(k => charity[k]);
+  st.mood = {};
+  for (const dom of doms) {
+    upgrade(st, dom);
+    if ((st.reveal[dom.id] ?? 0) < 3) landReveal(actor, state, dom.id);
+    const r = st.rolls[dom.id];
+    const manors = Math.max(1, Number(dom.system.manors) || 1);
+    const title = `${L("PDVF.Manor.Village.Title")} — ${dom.name}`;
+    const who = F("PDVF.Manor.Village.Who", { name: dom.name });
+    if (r.waste) { st.mood[dom.id] = { waste: true, lines: [L("PDVF.Manor.Village.Empty")], pounds: 0, land: 0, p: null, case: "waste" }; continue; }
+    let p = V.peasantsOf(dom.system, C);
+    const before = { ...p };
+    const lines = [];
+    let pounds = 0, land = 0, drift = 0, moodCase = "calm";
+    const note = (change, extra = {}) => { if (change && change !== "none") lines.push(F(`PDVF.Manor.Village.Change.${change}`, extra)); };
+
+    // 1. Ce que le seigneur a fait des paysans cette année
+    if (kind === "squeezed") {
+      const o = V.sour(p, { ...C.squeeze, newHate: await d(C.newPassion) }, C);
+      p = o.p; note(o.change, { value: p.hate || p.love }); drift -= 1;
+    } else if (kind === "spared" || (kind === "just" && ["critical", "success"].includes(st.peasants.outcome))) {
+      p = V.check(p, "loyalty"); lines.push(L(`PDVF.Manor.Village.Kind.${kind}`));
+    }
+    // 2. Largesse aux paysans
+    if (charity.largesse) {
+      p = V.check(p, "loyalty");
+      const o = V.sweeten(p, { ...C.largesse, newLove: await d(C.newPassion) }, C);
+      p = o.p; lines.push(L("PDVF.Manor.Village.Largesse")); note(o.change, { value: p.love || p.hate }); drift += 1;
+    }
+    // 3. La terre, telle qu'elle est devenue
+    const tierFx = C.tiers[r.land.tierAfter];
+    if (tierFx?.loyalty) { p.loyalty = Math.max(0, p.loyalty + tierFx.loyalty); lines.push(F("PDVF.Manor.Village.TierLoyalty", { tier: L(`PDVF.Manor.Land.Tier.${r.land.tierAfter}`).toLocaleLowerCase("fr") })); }
+    if (tierFx?.checkHate) p = V.check(p, "hate");
+    if (tierFx?.checkLoyalty) { p = V.check(p, "loyalty"); lines.push(L("PDVF.Manor.Village.Bountiful")); }
+    if (tierFx?.hateDown && p.hate > 0) { p.hate = Math.max(0, p.hate - tierFx.hateDown); note(p.hate ? "hateDown" : "hateGone"); }
+    // 4. Disette ou ravages : les paysans restent-ils fidèles ?
+    const year = st.years[dom.id] ?? {};
+    if (r.outcome === "fumble" || (year.war && year.war !== "none")) {
+      const t = await rollPlain({ actor, name: who, label: PASSION("loyalty"), value: p.loyalty, title });
+      moodCase = "hardship";
+      if (t.outcome === "critical") { p = V.check(p, "loyalty"); lines.push(L("PDVF.Manor.Village.Hardship.critical")); drift += 1; }
+      else if (t.outcome === "success") lines.push(L("PDVF.Manor.Village.Hardship.success"));
+      else if (t.outcome === "failure") {
+        if (p.hate > 0) p = V.check(p, "hate"); else p.loyalty = Math.max(0, p.loyalty - 1);
+        lines.push(L("PDVF.Manor.Village.Hardship.failure")); drift -= 1;
+      } else {
+        const o = V.sour(p, { ...C.hardshipFumble, newHate: await d(C.newPassion) }, C);
+        p = o.p; lines.push(L("PDVF.Manor.Village.Hardship.fumble")); note(o.change, { value: p.hate || p.love }); drift -= 1;
+      }
+    }
+    // 5. La Haine ou l'Amour parlent
+    if (p.hate > 0) {
+      const t = await rollPlain({ actor, name: who, label: PASSION("hate"), value: p.hate, title });
+      if (t.outcome === "critical") {
+        pounds -= C.grumble * manors; land += C.revoltLand; moodCase = "revolt"; drift -= 1;
+        lines.push(F("PDVF.Manor.Village.Revolt", { pounds: C.grumble * manors }));
+      } else if (t.outcome === "success") {
+        pounds -= C.grumble * manors; moodCase = "grumble"; drift -= 1;
+        lines.push(F("PDVF.Manor.Village.Grumble", { pounds: C.grumble * manors }));
+      } else if (t.outcome === "fumble") { p.hate = Math.max(0, p.hate - 1); lines.push(L("PDVF.Manor.Village.HateFades")); }
+      else lines.push(L("PDVF.Manor.Village.HateQuiet"));
+    } else if (p.love > 0) {
+      const t = await rollPlain({ actor, name: who, label: PASSION("love"), value: p.love, title });
+      if (["critical", "success"].includes(t.outcome)) {
+        pounds += C.goodwill * manors; if (moodCase === "calm") moodCase = "goodwill"; drift += 1;
+        lines.push(F("PDVF.Manor.Village.Goodwill", { pounds: C.goodwill * manors }));
+        if (t.outcome === "critical") p = V.check(p, "loyalty");
+      } else if (t.outcome === "fumble") { p.love = Math.max(0, p.love - 1); lines.push(L("PDVF.Manor.Village.LoveFades")); }
+      else lines.push(L("PDVF.Manor.Village.LoveQuiet"));
+    }
+    if (moodCase === "calm" && before.hate === 0 && p.hate > 0) moodCase = "hateBorn";
+    if (moodCase === "calm" && before.love === 0 && p.love > 0) moodCase = "loveBorn";
+    // 6. Croix d'expérience des passions des paysans
+    const dice = {};
+    for (const k of ["loyalty", "love", "hate"]) if (p.checks[k]) dice[k] = await d("1d20");
+    const res = V.resolveChecks(p, dice, C);
+    p = res.p;
+    res.gains.forEach(k => lines.push(F("PDVF.Manor.Village.Gain", { passion: PASSION(k), value: p[k] })));
+    lines.push(passionsLine(p));
+    // 7. Une figure du domaine réagit
+    const people = dom.system.people ?? [];
+    let figure = null;
+    if (people.length) {
+      const index = Math.floor(Math.random() * people.length);
+      const x = people[index];
+      const after = drift ? V.shiftAttitude(x.attitude || "neutral", drift, m.attitudes) : (x.attitude || "neutral");
+      figure = { index, name: x.name, role: x.role, quirk: x.quirk, before: x.attitude || "neutral", after };
+    }
+    st.mood[dom.id] = { p, lines, pounds, land, case: moodCase, figure };
+    st.questions[dom.id] ??= {};
+    st.questions[dom.id].village = pickQuestion(`PDVF.Manor.Story.Village.${moodCase}`);
+    if (figure) st.questions[dom.id].figure = pickQuestion(`PDVF.Manor.Story.Figure.${figure.after}`);
+  }
+  return state;
+}
+
+/** « Loyauté 13 · Haine 9 » */
+export function passionsLine(p) {
+  const parts = [`${PASSION("loyalty")} ${p.loyalty}`];
+  if (p.love > 0) parts.push(`${PASSION("love")} ${p.love}`);
+  if (p.hate > 0) parts.push(`${PASSION("hate")} ${p.hate}`);
+  return F("PDVF.Manor.Village.Now", { passions: parts.join(" · ") });
+}
+
+/** Nom d'une figure : « Aldwin, le prévôt » */
+export function figureLabel(fig) {
+  return F("PDVF.Manor.People.Label", { name: fig.name || "—", role: L(`PDVF.Manor.People.RoleOf.${fig.role}`) });
+}
+
 /** Payer 1 £ par manoir pour éviter la famine annoncée (payé à l'encaissement). */
 export function avoidFamine(actor, state, domainId) {
   const r = lands(state).rolls[domainId];
@@ -369,7 +520,7 @@ export async function peasants(actor, state, choice, { traits = [] } = {}) {
   } else if (choice === "just" && !st.peasants) {
     const t = await rollPlain({ actor, name: actor.name, label: L("PDVF.Trait.just.left"), value: just, title: L("PDVF.Manor.Winter.Peasants") });
     if (["critical", "success"].includes(t.outcome)) await actor.markExperience("trait.just.left");
-    st.peasants = { kind: "just", pounds: 0, line: F("PDVF.Manor.Winter.JustDone", { outcome: L(`PDVF.Outcome.${t.outcome}`) }) };
+    st.peasants = { kind: "just", outcome: t.outcome, pounds: 0, line: F("PDVF.Manor.Winter.JustDone", { outcome: L(`PDVF.Outcome.${t.outcome}`) }) };
   }
   if (st.peasants && !st.peasants.pending) ask(st, "_peasants", "peasants", `PDVF.Manor.Story.Peasants.${st.peasants.kind}`);
   return state;
@@ -385,6 +536,9 @@ export async function collectLands(actor, state, { charity = {}, maintain = true
   const m = M();
   const doms = domainsOf(actor);
   if (doms.some(d => !st.rolls[d.id])) { ui.notifications.warn(L("PDVF.Manor.Winter.RollAll")); return state; }
+  if (doms.length && !st.mood) { ui.notifications.warn(L("PDVF.Manor.Village.First")); return state; }
+  // La charité a été choisie avant d'écouter les villages.
+  if (st.mood) charity = Object.fromEntries((st.moodCharity ?? []).map(k => [k, true]));
   for (const d of doms) { upgrade(st, d); if ((st.reveal[d.id] ?? 0) < 3) landReveal(actor, state, d.id); }
   const manors = manorCount(actor);
   const lines = [];
@@ -412,6 +566,22 @@ export async function collectLands(actor, state, { charity = {}, maintain = true
       ? { year: state.year, income: 0, land: 0, note: L("PDVF.Manor.Land.Tier.waste") }
       : { year: state.year, income: r.total, land: r.land.value, note: `${L("PDVF.Skill.stewardship")} : ${L(`PDVF.Outcome.${r.outcome}`)}` });
     const changes = { "system.enhancements": enh.map(({ ruinedNow, ...e }) => e), "system.ledger": ledger };
+    const mo = st.mood?.[d.id];
+    if (mo && !mo.waste) {
+      if (mo.pounds) { net += mo.pounds; lines.push(F(mo.pounds > 0 ? "PDVF.Manor.Village.LineGoodwill" : "PDVF.Manor.Village.LineGrumble", { name: d.name, pounds: Math.abs(mo.pounds) })); }
+      if (mo.land && r.land.value > 0) {
+        r.land = { ...r.land, value: Math.max(m.land.min, r.land.value + mo.land) };
+        r.land.tierAfter = R.landTier(r.land.value, m).id;
+        lines.push(F("PDVF.Manor.Village.LineRevolt", { name: d.name, value: r.land.value }));
+        ledger.at(-1).land = r.land.value;
+      }
+      changes["system.peasants"] = mo.p;
+      if (mo.figure) {
+        const people = foundry.utils.deepClone(d._source.system.people ?? []);
+        if (people[mo.figure.index]) people[mo.figure.index].attitude = mo.figure.after;
+        changes["system.people"] = people;
+      }
+    }
     if (!r.waste) {
       changes["system.land"] = { value: r.land.value, lowYears: r.land.lowYears };
       changes["system.harvest"] = {

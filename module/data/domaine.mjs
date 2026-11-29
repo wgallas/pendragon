@@ -31,6 +31,24 @@ export class DomaineData extends foundry.abstract.TypeDataModel {
         value: num(PDVF.manor?.land?.start ?? 12, { integer: true, min: 0, max: 20 }),
         lowYears: num(0, { integer: true, min: 0 })
       }),
+      // Les paysans : Loyauté (Seigneur), Amour ou Haine (Seigneur), croix d'expérience.
+      peasants: new fields.SchemaField({
+        loyalty: num(PDVF.manor?.village?.start?.loyalty ?? 12, { integer: true, min: 0, max: 20 }),
+        love: num(0, { integer: true, min: 0, max: 20 }),
+        hate: num(0, { integer: true, min: 0, max: 20 }),
+        checks: new fields.SchemaField({
+          loyalty: new fields.BooleanField({ initial: false }),
+          love: new fields.BooleanField({ initial: false }),
+          hate: new fields.BooleanField({ initial: false })
+        })
+      }),
+      // Gens nommés du domaine et voisins, avec leur attitude envers le seigneur.
+      people: new fields.ArrayField(new fields.SchemaField({
+        role: str(), name: str(), quirk: str(), attitude: str("neutral"), notes: str()
+      })),
+      neighbors: new fields.ArrayField(new fields.SchemaField({
+        name: str(), holding: str(), attitude: str("neutral"), notes: str()
+      })),
       investments: new fields.ArrayField(new fields.SchemaField({
         type: str(), name: str(), paid: num(0, { min: 0 }), cost: num(10, { min: 0 }),
         check: str(), lastFunded: year(), destroyed: new fields.BooleanField({ initial: false }), notes: str()

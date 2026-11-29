@@ -47,6 +47,42 @@ export const MANOR = {
     war: { none: 0, raided: -2, plundered: -3, pillaged: -4 }
   },
 
+  /**
+   * Les paysans comme personnage collectif (variante, d'après Lordly Domains) : Loyauté (Seigneur),
+   * et soit Amour (Seigneur), soit Haine (Seigneur). Une passion qui naît vaut 1D6+6.
+   */
+  village: {
+    start: { loyalty: 12 }, max: 20, newPassion: "1d6+6", loveFromLoyalty: 16,
+    squeeze: { hateUp: 2, loveDown: 1 },          // paysans pressurés
+    largesse: { hateDown: 1, loveUp: 1 },         // largesse aux paysans (remise de dettes)
+    hardshipFumble: { hateUp: 2, loveDown: 2 },   // échec critique de Loyauté après disette ou ravages
+    tiers: {
+      impoverished: { loyalty: -1, checkHate: true },
+      bountiful: { checkLoyalty: true, hateDown: 1 }
+    },
+    grumble: 1,    // £ par manoir perdus quand la Haine réussit (braconnage, corvées bâclées)
+    goodwill: 1,   // £ par manoir gagnés quand l'Amour réussit
+    revoltLand: -1 // une révolte (Haine critique) coûte aussi à la terre
+  },
+
+  /** Attitude envers le seigneur (d'après la table « Amis et ennemis » du Book of the Warlord) : 3D6 modifié. */
+  attitudes: {
+    table: [{ id: "hostile", max: 4 }, { id: "wary", max: 8 }, { id: "neutral", max: 12 }, { id: "trusting", max: 16 }, { id: "devoted", max: 99 }],
+    // traits du seigneur à 16 et plus : côté gauche +plus, côté droit −minus
+    people: [{ trait: "just", plus: 2, minus: 2 }, { trait: "generous", plus: 1, minus: 1 }, { trait: "merciful", plus: 1, minus: 1 }],
+    neighbors: [{ trait: "trusting", plus: 2, minus: 2 }, { trait: "generous", plus: 1, minus: 1 }, { trait: "forgiving", plus: 1, minus: 1 }],
+    love: 2, hate: -2, sameLord: 3
+  },
+
+  /** Gens du domaine : le prévôt et le prêtre, plus deux figures tirées au hasard. */
+  people: {
+    always: ["reeve", "priest"],
+    others: ["miller", "smith", "midwife", "forester", "alewife", "shepherd", "beekeeper", "hermit"],
+    count: 4,
+    female: ["midwife", "alewife"],
+    quirks: 20
+  },
+
   /** Revenus en plus, par manoir (p. 69–70). */
   peasantry: { motivated: 1, squeezePerTrait: 1, squeezeTraits: [T("just", "right"), T("merciful", "right"), T("generous", "right")] },
   charity: {

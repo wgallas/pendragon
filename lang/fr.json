@@ -3096,7 +3096,8 @@
         "Beat": {
           "year": "L'année",
           "harvest": "La récolte",
-          "land": "La terre"
+          "land": "La terre",
+          "village": "Les villages"
         },
         "StartYear": "Raconter l'année",
         "Reveal": "Et la terre ?",
@@ -3237,6 +3238,198 @@
           "tie": {
             "1": "Ni la persuasion ni l'autorité n'y ont rien changé. Qui, au village, tient tête à son seigneur ?"
           }
+        },
+        "Village": {
+          "calm": {
+            "1": "Les villages sont calmes. Que fait-on, le soir, à la veillée, chez vos paysans ?",
+            "2": "Quelle petite fête, quel mariage ou quelle naissance a marqué le village cette année ?"
+          },
+          "hardship": {
+            "1": "L'épreuve est passée sur les villages. Qui en porte encore la marque ?",
+            "2": "Qu'ont fait les paysans pendant les jours les plus durs, et où était leur seigneur ?"
+          },
+          "revolt": {
+            "1": "Les villages se sont soulevés. Qui a mené la révolte, et que réclame-t-il ?",
+            "2": "Comment votre chevalier va-t-il répondre : par l'épée, par la justice ou par la clémence ?"
+          },
+          "grumble": {
+            "1": "Les villages grondent. Quel tort reprochent-ils à leur seigneur ?",
+            "2": "Quel signe de mauvaise volonté votre chevalier a-t-il surpris cette année ?"
+          },
+          "goodwill": {
+            "1": "Les paysans travaillent de bon cœur. Comment le montrent-ils à leur seigneur ?",
+            "2": "Quel présent les villageois ont-ils apporté au manoir pour Noël ?"
+          },
+          "hateBorn": {
+            "1": "Une haine est née dans les villages. Quel jour, quel acte précis l'a fait naître ?"
+          },
+          "loveBorn": {
+            "1": "Les paysans aiment désormais leur seigneur. Quel geste de votre chevalier les a gagnés ?"
+          }
+        },
+        "Figure": {
+          "hostile": {
+            "1": "Que reproche cette personne à votre chevalier, et jusqu'où ira-t-elle ?",
+            "2": "Qui, au manoir, a remarqué son hostilité et vous en a averti ?"
+          },
+          "wary": {
+            "1": "Qu'est-ce qui rend cette personne méfiante envers votre maison ?",
+            "2": "Qu'a-t-elle dit à mi-voix quand votre chevalier est passé ?"
+          },
+          "neutral": {
+            "1": "Que vous a demandé cette personne cette année, et le lui avez-vous accordé ?",
+            "2": "Dans quelle affaire du domaine cette personne a-t-elle eu son mot à dire ?"
+          },
+          "trusting": {
+            "1": "Quel service cette personne a-t-elle rendu à votre maison ?",
+            "2": "Quel conseil vous a-t-elle donné cette année ?"
+          },
+          "devoted": {
+            "1": "Cette personne vous est dévouée. Que serait-elle prête à faire pour votre chevalier ?",
+            "2": "Quel secret cette personne vous a-t-elle confié ?"
+          }
+        }
+      },
+      "Village": {
+        "Title": "Les villages",
+        "Section": "Les paysans",
+        "Who": "Paysans de {name}",
+        "SheetHint": "Les paysans du domaine forment un seul personnage. Ils ont une Loyauté (Seigneur), et soit un Amour, soit une Haine envers leur seigneur (0 : pas de passion). Les pressurer nourrit leur Haine ou use leur Amour ; la largesse et une juste conduite les rendent loyaux ; une terre appauvrie les aigrit. Chaque hiver, leur Haine ou leur Amour est testé : grogne ou révolte, ou bien bonne volonté.",
+        "Passion": {
+          "loyalty": "Loyauté (Seigneur)",
+          "love": "Amour (Seigneur)",
+          "hate": "Haine (Seigneur)"
+        },
+        "Listen": "Écouter les villages",
+        "Hint": "Choisissez d'abord la charité de l'année : elle compte pour l'humeur des paysans. Ensuite, écoutez les villages de chaque domaine.",
+        "DoneHint": "La charité de l'année est fixée. L'humeur des villages s'affiche dans le bloc de chaque domaine.",
+        "NotYet": "Testez d'abord la Gestion de chaque domaine et décidez du sort des paysans.",
+        "First": "Écoutez d'abord les villages.",
+        "Empty": "Plus personne n'habite cette terre.",
+        "Change": {
+          "loveDown": "Leur Amour faiblit ({value}).",
+          "loveGone": "Leur Amour s'est éteint.",
+          "hateUp": "Leur Haine grandit ({value}).",
+          "hateBorn": "Une Haine est née contre leur seigneur ({value}).",
+          "hateDown": "Leur Haine s'apaise un peu.",
+          "hateGone": "Leur Haine s'est éteinte.",
+          "loveUp": "Leur Amour grandit ({value}).",
+          "loveBorn": "Leur loyauté est devenue de l'Amour ({value})."
+        },
+        "Kind": {
+          "spared": "Vous les avez épargnés : on s'en souviendra.",
+          "just": "Votre justice a été remarquée."
+        },
+        "Largesse": "Votre largesse a touché les villages.",
+        "TierLoyalty": "La misère d'une terre {tier} use leur loyauté.",
+        "Bountiful": "L'abondance attache les paysans à leur seigneur.",
+        "Hardship": {
+          "critical": "Dans l'épreuve, les villages se sont serrés autour de leur seigneur.",
+          "success": "Les paysans ont tenu bon dans l'épreuve.",
+          "failure": "L'épreuve a ébranlé leur fidélité.",
+          "fumble": "Dans l'épreuve, c'est leur seigneur qu'ils accusent."
+        },
+        "Revolt": "Révolte ! Les villages se soulèvent : −{pounds} £, la terre en souffre, et le MJ a une scène à jouer.",
+        "Grumble": "Les villages grondent : corvées bâclées, braconnage, grains cachés (−{pounds} £).",
+        "HateFades": "Leur Haine s'essouffle.",
+        "HateQuiet": "La Haine couve, sans éclater cette année.",
+        "Goodwill": "Les paysans travaillent de bon cœur pour leur seigneur (+{pounds} £).",
+        "LoveFades": "Leur Amour s'émousse.",
+        "LoveQuiet": "Leur affection reste discrète cette année.",
+        "Gain": "{passion} monte à {value}.",
+        "Now": "Les paysans : {passions}.",
+        "LineGoodwill": "{name} : bonne volonté des paysans, +{pounds} £",
+        "LineGrumble": "{name} : grogne des paysans, −{pounds} £",
+        "LineRevolt": "{name} : la révolte abîme la terre ({value})."
+      },
+      "Attitude": {
+        "hostile": "Hostile",
+        "wary": "Méfiant",
+        "neutral": "Neutre",
+        "trusting": "Confiant",
+        "devoted": "Dévoué"
+      },
+      "People": {
+        "Section": "Gens du domaine",
+        "Label": "{name}, {role}",
+        "RoleCol": "Rôle",
+        "QuirkCol": "Trait marquant",
+        "AttitudeCol": "Attitude",
+        "NotesCol": "Leur histoire",
+        "Role": {
+          "reeve": "Prévôt du village",
+          "priest": "Prêtre",
+          "druid": "Druide",
+          "miller": "Meunier",
+          "smith": "Forgeron",
+          "midwife": "Sage-femme",
+          "forester": "Garde-forestier",
+          "alewife": "Brasseuse",
+          "shepherd": "Berger",
+          "beekeeper": "Gardien des ruches",
+          "hermit": "Ermite"
+        },
+        "RoleOf": {
+          "reeve": "le prévôt du village",
+          "priest": "le prêtre",
+          "druid": "le druide",
+          "miller": "le meunier",
+          "smith": "le forgeron",
+          "midwife": "la sage-femme",
+          "forester": "le garde-forestier",
+          "alewife": "la brasseuse",
+          "shepherd": "le berger",
+          "beekeeper": "le gardien des ruches",
+          "hermit": "l'ermite"
+        },
+        "Quirk": {
+          "1": "Compte chaque denier deux fois.",
+          "2": "D'une dévotion excessive.",
+          "3": "Boit plus que de raison les jours de marché.",
+          "4": "A perdu deux fils à la guerre.",
+          "5": "Connaît toutes les vieilles histoires et ne s'arrête jamais de conter.",
+          "6": "N'oublie jamais un tort.",
+          "7": "D'un très grand âge, se souvient du temps des Romains — à l'entendre.",
+          "8": "Prétend parler aux fées.",
+          "9": "Rêve de voir un de ses fils devenir écuyer.",
+          "10": "Toujours le mot pour rire ; aimé de tout le village.",
+          "11": "Boite depuis une chute de cheval.",
+          "12": "Voit des présages partout.",
+          "13": "D'une franchise qui blesse.",
+          "14": "Toujours en procès avec un voisin.",
+          "15": "Donne aux pauvres et ne garde rien pour soi.",
+          "16": "D'origine étrangère : on s'en méfie encore.",
+          "17": "Connaît chaque sentier de la forêt.",
+          "18": "Élève sans conjoint une ribambelle d'enfants.",
+          "19": "Tire grande fierté d'une lignée de francs tenanciers.",
+          "20": "Garde un vieux secret sur l'ancien seigneur."
+        },
+        "AttitudeSame": "Attitude : {attitude}.",
+        "AttitudeShift": "Attitude : {before} → {after}.",
+        "Why": {
+          "hostile": "D'où vient l'hostilité de {name} envers votre maison ?",
+          "wary": "D'où vient la méfiance de {name} ?",
+          "neutral": "Qu'attend {name} de son seigneur ?",
+          "trusting": "D'où vient la confiance de {name} ?",
+          "devoted": "D'où vient le dévouement de {name} ?"
+        },
+        "Hint": "Le prévôt, le prêtre et deux autres figures, avec un trait marquant et une attitude envers le seigneur (3D6 : Juste, Généreux, Miséricordieux du seigneur à 16 et plus, Amour ou Haine des paysans). Racontez leur histoire dans la dernière colonne. Chaque hiver, l'une d'elles réagit à l'humeur des villages.",
+        "Draw": "Tirer les gens du domaine",
+        "DrawOne": "Une figure de plus"
+      },
+      "Neighbor": {
+        "Section": "Voisins",
+        "Sir": "Sire {name}",
+        "Holding": "Son domaine",
+        "SameLord": "Même suzerain (+3)",
+        "Draw": "Tirer un voisin",
+        "Hint": "Attitude tirée sur 3D6 (table « Amis et ennemis » : Confiant, Généreux, Indulgent du seigneur à 16 et plus ; même suzerain +3). Un voisin hostile peut valoir une Haine (nom) à 12+1D6 et une querelle ; un voisin dévoué, une Loyauté (nom) à 12+1D6 et un allié sûr.",
+        "Why": {
+          "hostile": "D'où vient la querelle avec {name} ?",
+          "wary": "Quel différend vous oppose à {name} ?",
+          "neutral": "Que savez-vous de {name} ?",
+          "trusting": "Quel service avez-vous échangé avec {name} ?",
+          "devoted": "Quel lien vous unit à {name} ?"
         }
       }
     },

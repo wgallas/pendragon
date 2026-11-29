@@ -1,6 +1,7 @@
 import { PDVF, SYSTEM_ID } from "../config.mjs";
 import * as R from "../rules/domains.mjs";
-import { transferDomain, returnDomain, checkLabel, payFromTreasury, rollTable } from "../documents/domains.mjs";
+import { transferDomain, returnDomain, checkLabel, payFromTreasury, rollTable, drawPeople, drawPerson, drawNeighbor } from "../documents/domains.mjs";
+import * as PV from "../rules/peasants.mjs";
 import { periodAvailable } from "../documents/period.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -12,7 +13,7 @@ const M = () => PDVF.manor;
 const num = (v) => String(v).replace(".", ",");
 
 /** Listes de la fiche (champs tableau du domaine). */
-const LISTS = ["ledger", "investments", "enhancements", "improvements", "features", "defenses", "professionals", "soldiers"];
+const LISTS = ["ledger", "investments", "enhancements", "improvements", "features", "defenses", "professionals", "soldiers", "people", "neighbors"];
 /** Table des types de chaque liste et préfixe des libellés. */
 const LIST_DEFS = {
   investments: { table: () => M().investments, label: "PDVF.Manor.Investment" },
@@ -46,7 +47,10 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       hire: DomaineSheet.#onHire,
       rollImprovements: DomaineSheet.#onRollImprovements,
       transfer: DomaineSheet.#onTransfer,
-      giveBack: DomaineSheet.#onGiveBack
+      giveBack: DomaineSheet.#onGiveBack,
+      drawPeople: DomaineSheet.#onDrawPeople,
+      drawPerson: DomaineSheet.#onDrawPerson,
+      drawNeighbor: DomaineSheet.#onDrawNeighbor
     }
   };
 
@@ -112,6 +116,18 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       return { ...r, index, choices: choicesFor("professionals", r.type), keySkill: def?.skill ? L(`PDVF.Skill.${def.skill}`) : "", pay: num(R.professionalPay(r, m)) };
     });
     const soldiers = s.soldiers.map((r, index) => ({ ...r, index, choices: choicesFor("soldiers", r.type), pay: num((m.soldiers[r.type] ?? 0) * r.count) }));
+    const attChoices = (sel) => m.attitudes.table.map(a => ({ value: a.id, label: L(`PDVF.Manor.Attitude.${a.id}`), selected: a.id === (sel || "neutral") }));
+    const roles = [...m.people.always, "druid", ...m.people.others];
+    const people = (s.people ?? []).map((r, index) => ({
+      ...r, index, attitudes: attChoices(r.attitude),
+      roles: roles.map(id => ({ value: id, label: L(`PDVF.Manor.People.Role.${id}`), selected: id === r.role })),
+      why: F(`PDVF.Manor.People.Why.${r.attitude || "neutral"}`, { name: r.name || "—" })
+    }));
+    const neighbors = (s.neighbors ?? []).map((r, index) => ({
+      ...r, index, attitudes: attChoices(r.attitude),
+      why: F(`PDVF.Manor.Neighbor.Why.${r.attitude || "neutral"}`, { name: r.name || "—" })
+    }));
+    const pz = PV.peasantsOf(s, m.village);
     const dv = R.defensiveValue(s, m);
     const landV = R.landValue(s, m);
     const tier = R.landTier(landV, m).id;
@@ -136,7 +152,7 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         living: L(`PDVF.Living.${info.living}`), passive: info.passive,
         title: L(`PDVF.Domain.Title.${info.title}`), glory: PDVF.titleGlory[info.title] ?? 0
       }),
-      favorValue: R.landFavor(s.income, s.tenure), land,
+      favorValue: R.landFavor(s.income, s.tenure), land, people, neighbors, peasants: pz,
       ledger: s.ledger.map((l, i) => ({ ...l, index: i })).reverse(),
       isFief: s.tenure === "fief",
       investments, enhancements, improvements, features, defenses, professionals, soldiers,
@@ -193,6 +209,11 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static #onAddRow(event, target) {
     const list = target.dataset.list;
     const def = LIST_DEFS[list];
+    if (list === "people" || list === "neighbors") {
+      const rows = this.#rows(list);
+      rows.push(list === "people" ? { role: "reeve", name: "", quirk: "", attitude: "neutral", notes: "" } : { name: "", holding: "", attitude: "neutral", notes: "" });
+      return this.#setRows(list, rows);
+    }
     if (!def) return;
     const rows = this.#rows(list);
     const type = list === "professionals" ? (this.element.querySelector("[data-hire-type]")?.value ?? "steward") : def.table()[0].id;
@@ -288,6 +309,24 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const rows = this.#rows("professionals");
     rows.push({ type, name: "", skill: roll.total, cost: null, entourage: false });
     return this.#setRows("professionals", rows);
+  }
+
+  /** Les gens du domaine : le prévôt, le prêtre et deux autres figures (seulement ce qui manque). */
+  static async #onDrawPeople() {
+    return drawPeople(this.document);
+  }
+
+  /** Une figure de plus, tirée au hasard. */
+  static async #onDrawPerson() {
+    const rows = this.#rows("people");
+    rows.push(await drawPerson(this.document, null, rows));
+    return this.#setRows("people", rows);
+  }
+
+  /** Un voisin (même suzerain si la case est cochée). */
+  static async #onDrawNeighbor() {
+    const sameLord = this.element.querySelector("[data-same-lord]")?.checked ?? true;
+    return drawNeighbor(this.document, { sameLord });
   }
 
   /** Améliorations du manoir : un jet par tranche de 5 £ de rente (Table 3.4). */

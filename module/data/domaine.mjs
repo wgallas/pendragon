@@ -6,7 +6,8 @@ const num = (initial, opts = {}) => new fields.NumberField({ required: true, nul
 const year = () => new fields.NumberField({ required: true, nullable: true, integer: true, initial: null });
 
 /**
- * Objet « Domaine » : manoir, seigneurie ou baronnie tenu par un chevalier.
+ * Acteur « Domaine » : manoir, seigneurie, baronnie… tenu par un seigneur et tenu d'un autre domaine.
+ * (Ancien type d'objet gardé pour la conversion des mondes existants.)
  * La gestion du manoir suit le Livre des Nobles (chap. 3) : la rente (income) fait vivre la maisonnée,
  * le test de Gestion annuel donne les fonds privés ; investissements, embellissements, défenses, gens.
  */
@@ -15,7 +16,15 @@ export class DomaineData extends foundry.abstract.TypeDataModel {
     return {
       rank: str("vassal", { choices: Object.keys(PDVF.domainRanks) }),
       tenure: str("fief", { choices: ["gift", "fief"] }),
+      // Seigneur du domaine (UUID de l'acteur qui le tient) et domaine dont il est tenu (UUID).
+      holder: str(),
+      liege: str(),
+      // Nom du suzerain quand il n'a pas de domaine dans le monde.
       lord: str(),
+      // Charges de la maison : un personnage (UUID, ou un simple nom) dans chaque rôle.
+      offices: new fields.ArrayField(new fields.SchemaField({
+        office: str("steward"), uuid: str(), name: str(), since: year(), notes: str()
+      })),
       location: str(),
       // Rente fixée en livres (en nature : grain, bétail, corvées) ; elle paie l'entretien de la maisonnée
       income: num(10, { min: 0 }),

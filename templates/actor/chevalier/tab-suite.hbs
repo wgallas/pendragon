@@ -86,11 +86,11 @@
     {{#each domains}}
     <li>
       <img src="{{img}}" alt="" class="pdvf-gear-icon">
-      <button type="button" class="pdvf-link" data-action="domainOpen" data-id="{{id}}">{{name}}</button>
-      <span class="pdvf-gear-tag">{{rank}} · {{tenure}}{{#if location}} · {{location}}{{/if}}</span>
+      <button type="button" class="pdvf-link" data-action="domainOpen" data-uuid="{{uuid}}">{{name}}</button>
+      <span class="pdvf-gear-tag">{{rank}} · {{tenure}}{{#if location}} · {{location}}{{/if}}{{#if suzerain}} · {{localize "PDVF.Domain.Liege"}} : {{suzerain}}{{/if}}</span>
       <span class="pdvf-armor-value">{{income}} £</span>
       {{#if passive}}<span class="pdvf-gear-tag">+{{passive}}</span>{{/if}}
-      {{#if @root.editMode}}<button type="button" class="pdvf-icon-btn" data-action="domainDelete" data-id="{{id}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+      {{#if @root.editMode}}<button type="button" class="pdvf-icon-btn" data-action="domainDelete" data-uuid="{{uuid}}" aria-label="{{localize 'PDVF.Domain.Release'}}" data-tooltip="{{localize 'PDVF.Domain.Release'}}"><i class="fa-solid fa-link-slash"></i></button>{{/if}}
     </li>
     {{/each}}
   </ul>
@@ -99,6 +99,21 @@
   <p class="pdvf-hint">{{localize "PDVF.Domain.None"}}</p>
   {{/if}}
   {{#if editable}}<button type="button" class="pdvf-btn" data-action="domainNew"><i class="fa-solid fa-chess-rook" aria-hidden="true"></i> {{localize "PDVF.Domain.New"}}</button>{{/if}}
+
+  <h2 class="pdvf-h2"><i class="pdvf-lozenge" aria-hidden="true"></i>{{localize "PDVF.Office.KnightSection"}}</h2>
+  {{#if offices.length}}
+  <ul class="pdvf-armor-list pdvf-domains">
+    {{#each offices}}
+    <li>
+      <img src="{{img}}" alt="" class="pdvf-gear-icon">
+      <button type="button" class="pdvf-link" data-action="domainOpen" data-uuid="{{uuid}}">{{label}}</button>
+      {{#if perks}}<span class="pdvf-gear-tag">{{perks}}</span>{{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="pdvf-hint">{{localize "PDVF.Office.KnightNone"}}</p>
+  {{/if}}
 
   <h2 class="pdvf-h2"><i class="pdvf-lozenge" aria-hidden="true"></i>{{localize "PDVF.Favor.Title"}}</h2>
   <p class="pdvf-hint">{{localize "PDVF.Favor.Totals"}} : {{localize "PDVF.Favor.due"}} F{{favorTotals.due}} · {{localize "PDVF.Favor.owed"}} F{{favorTotals.owed}}</p>

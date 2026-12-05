@@ -1406,6 +1406,11 @@
 .pendragon-vf select.pdvf-attitude-wary { color: var(--pdvf-vermilion); }
 .pendragon-vf select.pdvf-attitude-trusting, .pendragon-vf select.pdvf-attitude-devoted { color: #2F4A1E; }
 .pendragon-vf select.pdvf-attitude-devoted { font-weight: 600; }
+.pendragon-vf .pdvf-drop-zone { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border: 1px dashed var(--pdvf-gold); border-radius: 4px; background: rgba(255, 250, 235, 0.5); }
+.pendragon-vf .pdvf-drop-img { width: 32px; height: 32px; object-fit: cover; border: 1px solid var(--pdvf-gold); border-radius: 3px; }
+.pendragon-vf .pdvf-liege-chain { margin: 0; padding-left: 1.4em; }
+.pendragon-vf .pdvf-liege-chain li { margin: 2px 0; }
+.pendragon-vf .pdvf-drop-cell { min-height: 28px; }
 
 /* Portrait (onglet Lignée) */
 .pendragon-vf .pdvf-portrait-block { display: flex; gap: 18px; align-items: flex-start; margin: 0 0 16px; }

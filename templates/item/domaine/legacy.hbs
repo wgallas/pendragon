@@ -1,0 +1,11 @@
+<div class="pdvf-gear pdvf-domain">
+  <header class="pdvf-npc-header">
+    <img class="pdvf-encounter-icon" src="{{item.img}}" alt="">
+    <div class="pdvf-npc-identity"><h2>{{item.name}}</h2></div>
+  </header>
+  <div class="pdvf-gear-body">
+    <p>{{localize "PDVF.Domain.LegacyText"}}</p>
+    {{#if converted}}<button type="button" class="pdvf-btn pdvf-btn-primary" data-action="openConverted"><i class="fa-solid fa-chess-rook" aria-hidden="true"></i> {{converted.name}}</button>
+    {{else}}<p class="pdvf-hint">{{localize "PDVF.Domain.LegacyPending"}}</p>{{/if}}
+  </div>
+</div>

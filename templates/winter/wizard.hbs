@@ -220,7 +220,7 @@
           <div class="pdvf-winter-land-grid">
             <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Roller"}}</span><select name="roller">{{#each rollers}}<option value="{{id}}">{{label}}</option>{{/each}}</select></label>
             <label class="pdvf-field"><span>{{localize "PDVF.Manor.Winter.Value"}} ({{localize "PDVF.Manor.Winter.Other"}})</span><input type="number" name="value" value="10" min="0" step="1"></label>
-            <label class="pdvf-check" data-tooltip="{{localize 'PDVF.Manor.GentlewomanTip'}}"><input type="checkbox" name="gentle"> {{localize "PDVF.Manor.Winter.Gentlewoman"}}</label>
+            <label class="pdvf-check" data-tooltip="{{localize 'PDVF.Manor.GentlewomanTip'}}"><input type="checkbox" name="gentle" {{#if lady}}checked{{/if}}> {{localize "PDVF.Manor.Winter.Gentlewoman"}}{{#if lady}} ({{lady}}){{/if}}</label>
             <div><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="landRoll" data-id="{{id}}"><i class="fa-solid fa-dice-d20"></i> {{localize "PDVF.Manor.Winter.Test"}}</button></div>
           </div>
           {{#if landModLabel}}<p class="pdvf-hint">{{landModLabel}}</p>{{/if}}
@@ -320,6 +320,7 @@
         {{/if}}
         {{#if hasDomains}}{{#unless household}}<p class="pdvf-wiz-note pdvf-span2">{{landsUpkeepLine}}</p>{{/unless}}{{/if}}
         {{#if roundTable}}<p class="pdvf-wiz-note pdvf-span2">{{roundTableLine}}</p>{{/if}}
+        {{#if officesLine}}<p class="pdvf-wiz-note pdvf-span2">{{officesLine}}</p>{{/if}}
         {{#if payLine}}<p class="pdvf-wiz-note pdvf-span2">{{payLine}}</p>{{/if}}
         {{#if pay}}
         <fieldset class="pdvf-span2 pdvf-winter-pay">

@@ -160,6 +160,8 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           ransom: Money.ransomInfo(actor, st),
           ownRansomLabel: st.ownRansom ? F("PDVF.Ransom.OwnDone", { amount: String(st.ownRansom.pounds).replace(".", ","), payer: L(`PDVF.Ransom.Payer.${st.ownRansom.payer}`) }) : "",
           roundTableLine: info.roundTable ? F("PDVF.RoundTable.Yearly", { pounds: info.roundTable.gift, living: L(`PDVF.Living.${info.roundTable.living}`) }) : "",
+          officesLine: info.offices?.length ? F("PDVF.Office.WinterInfo", { pay: info.officePay, glory: info.officeGlory,
+            skills: [...new Set(info.offices.map(o => o.skill).filter(Boolean))].map(k => L(`PDVF.Skill.${k}`)).join(", ") || "—" }) : "",
           hasDomains: info.domains.length > 0, landsUpkeepLine: F("PDVF.Manor.Winter.UpkeepFromLands", { upkeep: String(info.lands).replace(".", ",") }),
           lands: info.domains.length ? this.#landsContext() : null, helped: st.lordHelp ? F("PDVF.Domain.Helped", { missing: String(st.lordHelp.missing).replace(".", ","), favor: st.lordHelp.favor }) : "",
           poor: e && ["poor", "destitute"].includes(e.level), destitute: e?.level === "destitute",

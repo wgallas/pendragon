@@ -34,7 +34,8 @@
     "Actor": {
       "chevalier": {},
       "pnj": {},
-      "cheval": {}
+      "cheval": {},
+      "domaine": {}
     },
     "Item": {
       "bataille": {},

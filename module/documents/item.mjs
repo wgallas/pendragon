@@ -16,6 +16,11 @@ export class PendragonItem extends Item {
 
   async _preCreate(data, options, user) {
     if ((await super._preCreate(data, options, user)) === false) return false;
+    // Les domaines sont désormais des acteurs : l'ancien type d'objet ne se crée plus.
+    if (this.type === "domaine") {
+      if (user?.id === game.user?.id) ui.notifications.warn(game.i18n.localize("PDVF.Domain.NowActor"));
+      return false;
+    }
     const updates = itemIconUpdates({ type: this.type, img: this._source.img, system: this._source.system });
     if (["bataille", "tournoi", "festin", "chasse"].includes(this.type) && data.ownership?.default === undefined) {
       updates["ownership.default"] = CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;

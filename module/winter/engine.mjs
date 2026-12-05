@@ -9,7 +9,8 @@ import { compareOpposed, traitPair } from "../rules/resolution.mjs";
 import { rollPlain } from "../dice/tests.mjs";
 import { normalizeLabel } from "../rules/followers.mjs";
 import { resolveFollowers, resolveHorses, knightHorseGlory } from "../documents/followers.mjs";
-import { domainsOf, domainGlory, domainIncome, addFavor } from "../documents/domains.mjs";
+import { domainsOf, domainGlory, domainIncome, addFavor, officesHeldBy, suzerainName } from "../documents/domains.mjs";
+import * as RO from "../rules/offices.mjs";
 import { lordHelp, landsUpkeep, entourageGlory, landValue } from "../rules/domains.mjs";
 import { idealsChange } from "../rules/ideals.mjs";
 import { newestGearGlory } from "../documents/period.mjs";
@@ -157,9 +158,11 @@ export async function onWinterUpdate(data) {
   const user = game.users.get(data.user);
   const knight = fromUuidSync(data.knight);
   if (!user || !knight?.testUserPermission(user, "OWNER")) return;
-  const linked = [...(knight.system.followers ?? []), ...(knight.system.horses ?? [])].some(x => x.uuid === data.uuid);
-  if (!linked) return;
   const doc = fromUuidSync(data.uuid);
+  // Suivants et chevaux du chevalier, ou domaines dont il est le seigneur.
+  const linked = [...(knight.system.followers ?? []), ...(knight.system.horses ?? [])].some(x => x.uuid === data.uuid)
+    || (doc?.type === "domaine" && doc.system.holder === knight.uuid);
+  if (!linked) return;
   if (doc) await doc.update(data.changes);
 }
 
@@ -399,7 +402,19 @@ export function economyInfo(actor) {
   if (roundTable) base = Math.max(base, roundTable.base);
   // Solde du mercenaire, pension du chevalier retenu (selon la Gloire) : proposées comme revenu de l'année.
   const pay = W.knightPay(s.biography.knightClass, s.gloryTotal, C());
-  return { household, squire, family, married, column, base, lands, roundTable, pay, klass: s.biography.knightClass, ordinary: W.upkeepFor("ordinary", column, C()), domains, domainIncome: domainIncome(actor) };
+  // Charges tenues dans la maison d'un seigneur : pension (Table 3.4), Gloire, compétence clé cochée.
+  const offices = officesHeldBy(actor).map(({ domain, row }) => {
+    const def = RO.officeDef(row.office, PDVF.offices);
+    return {
+      office: row.office, domain: domain.name, skill: def?.skill ?? null,
+      pay: RO.officePay(row.office, domain.system.rank, PDVF.offices),
+      glory: RO.officeYearlyGlory(row.office, domain.system.rank, PDVF.offices)
+    };
+  });
+  const officePay = offices.reduce((a, o) => a + o.pay, 0);
+  const officeGlory = offices.reduce((a, o) => a + o.glory, 0);
+  return { household, squire, family, married, column, base, lands, roundTable, pay, klass: s.biography.knightClass, ordinary: W.upkeepFor("ordinary", column, C()), domains, domainIncome: domainIncome(actor),
+    offices, officePay, officeGlory };
 }
 
 /**
@@ -413,7 +428,7 @@ export async function askLordHelp(actor, state, income) {
   const help = lordHelp({ ordinary: info.ordinary, treasury, income: (Number(income) || 0) + info.base });
   if (!help.missing) return state;
   await actor.update({ "system.economy.treasury": (Number(actor.system.economy.treasury) || 0) + Math.round(help.missing * D) });
-  const lord = actor.system.biography.lord || domainsOf(actor)[0]?.system.lord || L("PDVF.Domain.TheLord");
+  const lord = actor.system.biography.lord || (domainsOf(actor)[0] ? suzerainName(domainsOf(actor)[0]) : "") || L("PDVF.Domain.TheLord");
   await addFavor(actor, { direction: "owed", who: lord, value: help.favor, reason: F("PDVF.Domain.HelpReason", { year: state.year }) });
   state.lordHelp = help;
   await postLines(actor, L("PDVF.Winter.Step.economy"), [F("PDVF.Domain.HelpLine", { lord, missing: String(help.missing).replace(".", ","), favor: help.favor })]);
@@ -429,7 +444,7 @@ export async function payUpkeep(actor, state, { spend = 0, income = 0, pay = 0, 
   const level = W.livingFromUpkeep(total, info.column, C());
   const s = actor.system;
   const destitute = level === "destitute" ? (Number(s.economy.destituteYears) || 0) + 1 : 0;
-  const gift = info.roundTable?.gift ?? 0;
+  const gift = (info.roundTable?.gift ?? 0) + (info.officePay ?? 0);
   await actor.update({
     "system.economy.treasury": (Number(s.economy.treasury) || 0) + Math.round(((Number(income) || 0) + gift - own) * D) + Math.max(0, Math.round(Number(pay) || 0)),
     "system.economy.living": level,
@@ -438,6 +453,13 @@ export async function payUpkeep(actor, state, { spend = 0, income = 0, pay = 0, 
   });
   const sumptuary = W.sumptuaryGlory(total, C());
   if (sumptuary) state.glory.push({ label: L("PDVF.Winter.Sumptuary"), value: sumptuary });
+  // Charges : Gloire annuelle, compétence clé cochée (une fois chacune), pension notée dans le chat.
+  if (info.officeGlory) state.glory.push({ label: L("PDVF.Office.WinterGlory"), value: info.officeGlory });
+  const officeSkills = [...new Set((info.offices ?? []).map(o => o.skill).filter(Boolean))];
+  const checked = officeSkills.length ? await checkKeys(actor, officeSkills.map(k => `skill.${k}`)) : [];
+  const officeLines = (info.offices ?? []).filter(o => o.pay).map(o => F("PDVF.Office.WinterLine", { office: L(`PDVF.Office.${o.office}`), domain: o.domain, pay: o.pay }));
+  if (checked.length) officeLines.push(F("PDVF.Office.WinterChecks", { skills: checked.join(", ") }));
+  if (officeLines.length) await postLines(actor, L("PDVF.Office.WinterGlory"), officeLines);
   state.economy = { done: true, spend: own, income: Number(income) || 0, pay: Math.round(Number(pay) || 0), total, level, column: info.column, sumptuary, effects: {} };
   if (payCalc) state.payCalc = payCalc;
   await postLines(actor, L("PDVF.Winter.Step.economy"), [

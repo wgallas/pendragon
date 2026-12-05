@@ -10,8 +10,8 @@ import * as R from "../rules/domains.mjs";
 import * as V from "../rules/peasants.mjs";
 import { compareOpposed } from "../rules/resolution.mjs";
 import { rollPlain } from "../dice/tests.mjs";
-import { domainsOf, checkLabel } from "../documents/domains.mjs";
-import { postLines, resolveKey, checkKeys } from "./engine.mjs";
+import { domainsOf, domainById, checkLabel, officeHolder } from "../documents/domains.mjs";
+import { postLines, resolveKey, checkKeys, updateLinked } from "./engine.mjs";
 import { writeChronicleSection, esc, answerHtml } from "./chronicle.mjs";
 
 const L = (k) => game.i18n.localize(k);
@@ -95,6 +95,15 @@ export function rollersFor(actor, domain) {
     const name = p.name || L("PDVF.Manor.Professional.steward");
     out.push({ id: `pro.${i}`, name, value: p.skill, label: F("PDVF.Manor.Winter.StewardOpt", { name, value: p.skill }) });
   });
+  // Le sénéchal et l'intendant du domaine (charges de la maison), s'ils ont une fiche.
+  for (const row of domain.system.offices ?? []) {
+    if (!PDVF.offices.stewards.includes(row.office) || !row.uuid) continue;
+    const a = globalThis.fromUuidSync?.(row.uuid);
+    if (!a || a.uuid === actor.uuid) continue;
+    const v = Number(a.getRollable?.("skill.stewardship")?.value ?? a.system?.skills?.stewardship?.value) || 0;
+    const name = `${a.name} (${L(`PDVF.Office.${row.office}`)})`;
+    out.push({ id: `office.${row.uuid}`, name: a.name, value: v, label: F("PDVF.Manor.Winter.StewardOpt", { name, value: v }) });
+  }
   const st = domain.system.steward;
   if (st?.name && st.skill > 0 && !out.some(o => o.name === st.name)) {
     out.push({ id: "steward", name: st.name, value: st.skill, label: F("PDVF.Manor.Winter.StewardOpt", { name: st.name, value: st.skill }) });
@@ -208,7 +217,7 @@ export function landsInfo(actor, state) {
       id: d.id, name: d.name, manors: d.system.manors, rent: d.system.income, harvest: d.system.harvest,
       land, landTier: R.landTier(land, m).id, waste: land <= 0, landMod: R.landModifier(land, m),
       year, revealed: (st.reveal[d.id] ?? 0) >= 3, questions: st.questions[d.id] ?? {}, answers: st.answers[d.id] ?? {},
-      rollers: rollersFor(actor, d), roll, beats: beatsFor(actor, state, d),
+      rollers: rollersFor(actor, d), roll, beats: beatsFor(actor, state, d), lady: officeHolder(d, "lady")?.name ?? "",
       partsText: roll ? roll.parts.map(p => `${partLabel(p, roll)} ${p.value >= 0 ? "+" : ""}${num(p.value)}`).join(" · ") : "",
       canReroll: !!roll && roll.gentle && !st.gentleUsed && ["failure", "fumble"].includes(roll.outcome) && !st.done,
       famineThreat: !!roll?.harvest?.famineThreat, famineAvoided: !!roll?.famineAvoided,
@@ -247,7 +256,7 @@ function partLabel(p, roll) {
 export async function landYear(actor, state, domainId, { war = "none", weather = "normal", brownie = "none", pestilence = "none" } = {}) {
   const st = lands(state);
   if (st.done || st.years[domainId]) return state;
-  const domain = actor.items.get(domainId);
+  const domain = domainById(actor, domainId);
   if (!domain) return state;
   const m = M();
   if (R.landValue(domain.system, m) <= 0) {
@@ -274,7 +283,7 @@ export async function landYear(actor, state, domainId, { war = "none", weather =
 export async function landRoll(actor, state, domainId, opts = {}) {
   const st = lands(state);
   if (st.done || st.rolls[domainId] || !st.years[domainId]) return state;
-  const domain = actor.items.get(domainId);
+  const domain = domainById(actor, domainId);
   if (!domain) return state;
   const r = await rollLand(actor, state, domain, opts);
   st.rolls[domainId] = r;
@@ -286,7 +295,7 @@ export async function landRoll(actor, state, domainId, opts = {}) {
 /** Ce que devient la terre (aucun jet : le résultat de la récolte et les ravages suffisent). */
 export function landReveal(actor, state, domainId) {
   const st = lands(state);
-  const domain = actor.items.get(domainId);
+  const domain = domainById(actor, domainId);
   if (domain) upgrade(st, domain);
   const r = st.rolls[domainId];
   if (!r) return state;
@@ -300,7 +309,7 @@ export async function landReroll(actor, state, domainId) {
   const st = lands(state);
   const prev = st.rolls[domainId];
   if (st.done || !prev?.gentle || st.gentleUsed || !["failure", "fumble"].includes(prev.outcome)) return state;
-  const domain = actor.items.get(domainId);
+  const domain = domainById(actor, domainId);
   st.rolls[domainId] = { ...(await rollLand(actor, state, domain, prev)), rerolled: true };
   st.gentleUsed = true;
   // Nouvelle récolte, nouvelles questions.
@@ -589,7 +598,7 @@ export async function collectLands(actor, state, { charity = {}, maintain = true
         famineNext: r.harvest.famineThreat && !r.famineAvoided, hunger: r.outcome === "fumble"
       };
     }
-    await d.update(changes);
+    await updateLinked(actor, d, changes);
   }
   const pz = st.peasants?.pending ? 0 : (st.peasants?.pounds ?? 0);
   if (pz) { net += pz; lines.push(F("PDVF.Manor.Winter.LinePeasants", { pounds: pz })); }

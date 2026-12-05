@@ -14,7 +14,7 @@ import { ensureAdversaries, ensureEncounters, ensureEquipment } from "./document
 import { ArmeData, ArmureData, BouclierData } from "./data/equipement.mjs";
 import { EquipementSheet } from "./sheets/equipement-sheet.mjs";
 import { DomaineData } from "./data/domaine.mjs";
-import { DomaineSheet } from "./sheets/domaine-sheet.mjs";
+import { DomaineSheet, LegacyDomainSheet } from "./sheets/domaine-sheet.mjs";
 import * as domains from "./documents/domains.mjs";
 import * as winterEngine from "./winter/engine.mjs";
 import * as winterGm from "./winter/gm.mjs";
@@ -69,6 +69,7 @@ Hooks.once("init", () => {
   CONFIG.Actor.dataModels.chevalier = ChevalierData;
   CONFIG.Actor.dataModels.pnj = PnjData;
   CONFIG.Actor.dataModels.cheval = ChevalData;
+  CONFIG.Actor.dataModels.domaine = DomaineData;
   CONFIG.Item.documentClass = PendragonItem;
   CONFIG.Item.dataModels.bataille = BatailleData;
   CONFIG.Item.dataModels.tournoi = TournoiData;
@@ -264,10 +265,16 @@ Hooks.once("init", () => {
     makeDefault: true,
     label: "PDVF.SheetLabel.rencontre"
   });
-  DSC.registerSheet(Item, SYSTEM_ID, DomaineSheet, {
+  DSC.registerSheet(Actor, SYSTEM_ID, DomaineSheet, {
     types: ["domaine"],
     makeDefault: true,
     label: "PDVF.SheetLabel.domaine"
+  });
+  // Anciens objets « domaine » (convertis en acteurs) : une fiche qui renvoie au domaine.
+  DSC.registerSheet(Item, SYSTEM_ID, LegacyDomainSheet, {
+    types: ["domaine"],
+    makeDefault: true,
+    label: "PDVF.SheetLabel.domaineLegacy"
   });
   DSC.registerSheet(Item, SYSTEM_ID, EquipementSheet, {
     types: ["arme", "armure", "bouclier"],
@@ -318,6 +325,7 @@ Hooks.once("ready", async () => {
   await ensureEncounters();
   await ensureEquipment();
   await migrateDefaultIcons();
+  await domains.migrateDomainItems();
   await ensureBattlefield();
 });
 
@@ -329,9 +337,10 @@ Hooks.on("renderChatMessageHTML", (message, html) => tournamentClient.onRenderCh
 Hooks.on("renderChatMessageHTML", (message, html) => duelClient.onRenderChatMessage(message, html));
 Hooks.on("updateChatMessage", (message) => duelClient.onUpdateMessage(message));
 
-// Domaines : rang du chevalier et Gloire du titre quand il en reçoit un
-Hooks.on("createItem", (item, options, userId) => domains.onDomainCreated(item, options, userId));
-Hooks.on("updateItem", (item, changes, options, userId) => domains.onDomainUpdated(item, changes, options, userId));
+// Domaines : rang et Gloire du titre du seigneur, Gloire des charges, droits des joueurs
+Hooks.on("createActor", (actor, options, userId) => domains.onDomainActorChanged(actor, null, userId, true));
+Hooks.on("updateActor", (actor, changes, options, userId) => domains.onDomainActorChanged(actor, changes, userId));
+Hooks.on("deleteActor", (actor) => { if (actor.type === "domaine") domains.refreshKnightSheets(); });
 
 // « Nouveau jour » du MJ (outils des jetons, barre de gauche)
 Hooks.on("getSceneControlButtons", (controls) => addNewDayControl(controls));

@@ -1,8 +1,8 @@
 <div class="pdvf-gear pdvf-domain">
   <header class="pdvf-npc-header">
-    <img class="pdvf-encounter-icon" src="{{item.img}}" alt="" data-action="editImage" data-edit="img">
+    <img class="pdvf-encounter-icon" src="{{actor.img}}" alt="" data-action="editImage" data-edit="img">
     <div class="pdvf-npc-identity">
-      <input type="text" class="pdvf-npc-name-input" name="name" value="{{item.name}}" aria-label="{{localize 'PDVF.Bio.name'}}">
+      <input type="text" class="pdvf-npc-name-input" name="name" value="{{actor.name}}" aria-label="{{localize 'PDVF.Bio.name'}}">
       <div class="pdvf-line1 pdvf-gear-summary">
         <span class="pdvf-gear-type">{{rankLabel}}</span>
         <span>{{tenureLabel}}</span>
@@ -28,7 +28,7 @@
         <label class="pdvf-field"><span>{{localize "PDVF.Domain.TenureLabel"}}</span>
           <select name="system.tenure">{{#each tenureChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
         <label class="pdvf-field"><span>{{localize "PDVF.Domain.Since"}}</span><input type="number" name="system.since" value="{{system.since}}" step="1" placeholder="—"></label>
-        <label class="pdvf-field"><span>{{localize "PDVF.Bio.lord"}}</span><input type="text" name="system.lord" value="{{system.lord}}"></label>
+        {{#unless liegeInfo}}<label class="pdvf-field"><span>{{localize "PDVF.Domain.LordText"}}</span><input type="text" name="system.lord" value="{{system.lord}}"></label>{{/unless}}
         <label class="pdvf-field"><span>{{localize "PDVF.Domain.Location"}}</span><input type="text" name="system.location" value="{{system.location}}"></label>
         <label class="pdvf-field"><span>{{localize "PDVF.Manor.Manors"}}</span><input type="number" name="system.manors" value="{{system.manors}}" step="1" min="1"></label>
         <label class="pdvf-field"><span>{{localize "PDVF.Domain.Income"}}</span><input type="number" name="system.income" value="{{system.income}}" step="0.5" min="0"></label>
@@ -73,6 +73,70 @@
     </section>
 
     {{!-- Aménagements --}}
+    {{!-- Maison : seigneur, suzerains, vassaux, charges --}}
+    <section class="tab {{tab.house}}" data-group="domain" data-tab="house">
+      <h3 class="pdvf-h3">{{localize "PDVF.Domain.HolderSection"}}</h3>
+      <div class="pdvf-drop-zone" data-drop="holder">
+        {{#if holderInfo}}
+        <img src="{{holderInfo.img}}" alt="" class="pdvf-drop-img">
+        <button type="button" class="pdvf-link" data-action="openUuid" data-uuid="{{holderInfo.uuid}}">{{holderInfo.name}}</button>
+        {{#if editable}}<button type="button" class="pdvf-icon-btn" data-action="clearHolder" aria-label="{{localize 'PDVF.Domain.ClearHolder'}}" data-tooltip="{{localize 'PDVF.Domain.ClearHolder'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+        {{else}}<span class="pdvf-hint">{{#if holderMissing}}{{localize "PDVF.Domain.HolderMissing"}}{{else}}{{localize "PDVF.Domain.NoHolderDrop"}}{{/if}}</span>{{/if}}
+      </div>
+
+      <h3 class="pdvf-h3">{{localize "PDVF.Domain.LiegeSection"}}</h3>
+      <div class="pdvf-drop-zone" data-drop="liege">
+        {{#if chain.length}}
+        <ol class="pdvf-liege-chain">
+          {{#each chain}}<li><button type="button" class="pdvf-link" data-action="openUuid" data-uuid="{{uuid}}">{{name}}</button> <span class="pdvf-hint-inline">{{rank}}{{#if lord}} · {{lord}}{{/if}}</span></li>{{/each}}
+        </ol>
+        {{else}}<span class="pdvf-hint">{{#if system.lord}}{{system.lord}} — {{/if}}{{localize "PDVF.Domain.NoLiegeDrop"}}</span>{{/if}}
+      </div>
+      {{#if editable}}
+      <div class="pdvf-wiz-inline wrap">
+        <label class="pdvf-field"><span>{{localize "PDVF.Domain.HeldFrom"}}</span>
+          <select name="system.liege"><option value="">—</option>{{#each liegeChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      </div>
+      {{/if}}
+      <p class="pdvf-hint">{{localize "PDVF.Domain.LiegeHint"}}</p>
+
+      <h3 class="pdvf-h3">{{localize "PDVF.Domain.VassalsSection"}}</h3>
+      <div class="pdvf-drop-zone" data-drop="vassal">
+        {{#if vassals.length}}
+        <ul class="pdvf-liege-chain">{{#each vassals}}<li><button type="button" class="pdvf-link" data-action="openUuid" data-uuid="{{uuid}}">{{name}}</button> <span class="pdvf-hint-inline">{{rank}}{{#if lord}} · {{lord}}{{/if}}</span></li>{{/each}}</ul>
+        {{else}}<span class="pdvf-hint">{{localize "PDVF.Domain.NoVassals"}}</span>{{/if}}
+      </div>
+
+      <h3 class="pdvf-h3">{{localize "PDVF.Office.Section"}}</h3>
+      {{#if offices.length}}
+      <table class="pdvf-wiz-table compact pdvf-domain-table fixed pdvf-domain-people"><colgroup><col style="width:22%"><col style="width:26%"><col style="width:10%"><col><col style="width:36px"></colgroup>
+        <thead><tr><th scope="col">{{localize "PDVF.Office.Col"}}</th><th scope="col">{{localize "PDVF.Office.Holder"}}</th><th scope="col">{{localize "PDVF.Domain.Since"}}</th><th scope="col">{{localize "PDVF.Office.Notes"}}</th><th></th></tr></thead>
+        <tbody>
+          {{#each offices}}
+          <tr>
+            <td><select name="system.offices.{{index}}.office" aria-label="{{localize 'PDVF.Office.Col'}}">{{#each groups}}<optgroup label="{{label}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</optgroup>{{/each}}</select>
+              {{#if perks}}<div class="pdvf-hint-inline">{{perks}}</div>{{/if}}</td>
+            <td class="pdvf-drop-cell" data-drop="office" data-index="{{index}}">
+              {{#if actor}}<button type="button" class="pdvf-link" data-action="openUuid" data-uuid="{{actor.uuid}}">{{actor.name}}</button>
+                {{#if ../editable}}<button type="button" class="pdvf-icon-btn" data-action="clearOfficer" data-index="{{index}}" aria-label="{{localize 'PDVF.Office.Clear'}}"><i class="fa-solid fa-link-slash"></i></button>{{/if}}
+              {{else}}<input type="text" name="system.offices.{{index}}.name" value="{{name}}" placeholder="{{#if missing}}{{localize 'PDVF.Office.Missing'}}{{else}}{{localize 'PDVF.Office.DropOrName'}}{{/if}}" aria-label="{{localize 'PDVF.Office.Holder'}}">{{/if}}</td>
+            <td><input type="number" name="system.offices.{{index}}.since" value="{{since}}" step="1" aria-label="{{localize 'PDVF.Domain.Since'}}"></td>
+            <td><input type="text" name="system.offices.{{index}}.notes" value="{{notes}}" aria-label="{{localize 'PDVF.Office.Notes'}}"></td>
+            <td>{{#if ../editable}}<button type="button" class="pdvf-icon-btn" data-action="deleteRow" data-list="offices" data-index="{{index}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      <p class="pdvf-hint">{{localize "PDVF.Office.Hint"}}</p>
+      {{#if editable}}
+      <div class="pdvf-wiz-inline wrap">
+        <select data-new-office aria-label="{{localize 'PDVF.Office.Col'}}">{{#each officeAddChoices}}<optgroup label="{{label}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</optgroup>{{/each}}</select>
+        <button type="button" class="pdvf-btn" data-action="addOffice"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{localize "PDVF.Office.Add"}}</button>
+      </div>
+      {{/if}}
+    </section>
+
     <section class="tab {{tab.works}}" data-group="domain" data-tab="works">
       <p class="pdvf-wiz-note">{{localize "PDVF.Manor.Privy"}} : +{{worksPrivy}} £ / {{localize "PDVF.Domain.Year"}} · {{localize "PDVF.Manor.DV"}} {{dv}}{{#if enhUpkeep}} · {{localize "PDVF.Manor.EnhUpkeep" cost=enhUpkeep}}{{/if}}</p>
 

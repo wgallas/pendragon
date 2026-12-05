@@ -17,7 +17,8 @@ import { engage } from "../combat/exchange.mjs";
 import { challenge, duelsEnabled } from "../duel/client.mjs";
 import * as CD from "../combat/dialogs.mjs";
 import { promptHazard } from "../combat/hazards.mjs";
-import { domainsOf, domainGlory, domainIncome, newDomainData } from "../documents/domains.mjs";
+import { domainsOf, domainGlory, domainIncome, createDomain, officesHeldBy, holderOf, suzerainName, setHolder } from "../documents/domains.mjs";
+import * as RO from "../rules/offices.mjs";
 import { isDefaultActorImg } from "../documents/icons.mjs";
 import { portraitView } from "../documents/portrait.mjs";
 import { idealsView } from "./ideals-view.mjs";
@@ -346,9 +347,21 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     // Onglet Suite : domaines et faveurs
     context.domains = domainsOf(actor).map(d => ({
-      id: d.id, name: d.name, img: d.img, rank: L(`PDVF.Domain.Rank.${d.system.rank}`), tenure: L(`PDVF.Domain.Tenure.${d.system.tenure}`),
-      income: d.system.income, passive: d.system.passiveGlory, location: d.system.location
+      id: d.id, uuid: d.uuid, name: d.name, img: d.img, rank: L(`PDVF.Domain.Rank.${d.system.rank}`), tenure: L(`PDVF.Domain.Tenure.${d.system.tenure}`),
+      income: d.system.income, passive: d.system.passiveGlory, location: d.system.location, suzerain: suzerainName(d)
     }));
+    // Charges tenues dans la maison d'un seigneur (le sien ou un autre)
+    context.offices = officesHeldBy(actor).map(({ domain, row }) => {
+      const lord = holderOf(domain);
+      const pay = RO.officePay(row.office, domain.system.rank, PDVF.offices);
+      const glory = RO.officeYearlyGlory(row.office, domain.system.rank, PDVF.offices);
+      const def = RO.officeDef(row.office, PDVF.offices);
+      return {
+        uuid: domain.uuid, img: domain.img,
+        label: game.i18n.format("PDVF.Office.At", { office: L(`PDVF.Office.${row.office}`), domain: domain.name, lord: lord && lord.uuid !== actor.uuid ? ` (${lord.name})` : "" }),
+        perks: [def?.skill ? L(`PDVF.Skill.${def.skill}`) : "", pay ? `${pay} £` : "", glory ? `${L("PDVF.Glory")} +${glory}` : ""].filter(Boolean).join(" · ")
+      };
+    });
     context.domainTotals = { income: domainIncome(actor), glory: dGlory };
     context.favors = (system.favors ?? []).map((f, index) => ({ ...f, index, owed: f.direction === "owed",
       directionChoices: ["due", "owed"].map(v => ({ value: v, label: L(`PDVF.Favor.${v}`), selected: v === f.direction })) }));
@@ -574,16 +587,6 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** Seuls les objets d'équipement se rangent sur la fiche (pas les batailles ni les rencontres). */
   async _onDropItem(event, item) {
-    if (this.isEditable && item?.type === "domaine") {
-      if (item.parent?.uuid === this.document.uuid) return item;
-      const data = item.toObject();
-      delete data._id;
-      delete data.folder;
-      data.system.since ??= Number(game.settings.get(SYSTEM_ID, "currentYear")) || null;
-      const [created] = await this.document.createEmbeddedDocuments("Item", [data]);
-      if (created) { this.tabGroups.primary = "suite"; this.render(); }
-      return created ?? null;
-    }
     if (!this.isEditable || !GEAR_TYPES.includes(item?.type)) return null;
     // Objet déjà sur la fiche : rien à créer
     if (item.parent?.uuid === this.document.uuid) return item;
@@ -712,23 +715,33 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /* -------------------------------------------- */
 
   static async #onDomainNew() {
-    const [created] = await this.document.createEmbeddedDocuments("Item", [newDomainData("vassal")]);
+    const created = await createDomain(this.document, "vassal");
     created?.sheet?.render(true);
   }
 
   static #onDomainOpen(event, target) {
-    this.document.items.get(target.dataset.id)?.sheet?.render(true);
+    globalThis.fromUuidSync?.(target.dataset.uuid)?.sheet?.render(true);
   }
 
+  /** Ne plus tenir un domaine : il reste dans le monde, sans seigneur. */
   static async #onDomainDelete(event, target) {
-    const d = this.document.items.get(target.dataset.id);
+    const d = globalThis.fromUuidSync?.(target.dataset.uuid);
     if (!d) return;
-    const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: L("PDVF.Domain.DeleteTitle") }, content: `<p>${game.i18n.format("PDVF.Domain.DeleteText", { name: d.name })}</p>`, rejectClose: false });
-    if (ok) await d.delete();
+    const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: L("PDVF.Domain.Release") }, content: `<p>${game.i18n.format("PDVF.Domain.ReleaseText", { name: this.document.name, domain: d.name })}</p>`, rejectClose: false });
+    if (ok) await setHolder(d, null, game.i18n.format("PDVF.Domain.Returned", { from: this.document.name }));
   }
 
   /** Un PNJ déposé sur la fiche rejoint la suite du chevalier. */
   async _onDropActor(event, actor) {
+    // Un domaine déposé : ce chevalier en devient le seigneur.
+    if (this.isEditable && actor?.type === "domaine") {
+      if (actor.system.holder === this.document.uuid) return actor;
+      if (!actor.isOwner) { ui.notifications.warn(L("PDVF.Domain.NotOwner")); return null; }
+      await setHolder(actor, this.document, game.i18n.format("PDVF.Domain.NewHolder", { name: this.document.name }));
+      this.tabGroups.primary = "suite";
+      this.render();
+      return actor;
+    }
     if (this.isEditable && actor?.type === "cheval") {
       await addHorse(this.document, actor);
       this.tabGroups.primary = "suite";

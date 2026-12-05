@@ -4,6 +4,7 @@
  * de données, pour pouvoir ajouter d'autres cultures sans toucher à la logique.
  */
 
+import { OFFICES } from "./domain/offices.mjs";
 import { MANOR } from "./domain/tables.mjs";
 
 export const SYSTEM_ID = "pendragon-vf";
@@ -904,6 +905,8 @@ PDVF.domainRanks = {
   earl: { income: 1000, range: [800, 1600], upkeep: 105, living: "superlative", passive: 200, title: "earl", knightClass: "banneret" },
   king: { income: 3000, range: [1000, 5000], upkeep: 305, living: "superlative", passive: 400, title: "king", knightClass: "banneret" }
 };
+/** Charges de la maison d'un seigneur (Book of the Warlord, Lordly Domains, Book of the Entourage). */
+PDVF.offices = OFFICES;
 /** Gloire des titres (Livre du maître p. 229). */
 PDVF.titleGlory = { household: 50, vassal: 250, banneret: 500, baron: 1000, earl: 1000, king: 1000 };
 /** Ordre des classes de chevalier (pour ne jamais rétrograder un chevalier en lui donnant un domaine). */

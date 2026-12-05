@@ -32,7 +32,7 @@ export class PendragonActor extends Actor {
       this.updateSource(updates);
       return;
     }
-    if (this.type === "cheval") {
+    if (this.type === "cheval" || this.type === "domaine") {
       this.updateSource({ "prototypeToken.actorLink": true });
       return;
     }

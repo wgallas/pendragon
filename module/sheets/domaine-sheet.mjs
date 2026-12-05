@@ -1,11 +1,13 @@
 import { PDVF, SYSTEM_ID } from "../config.mjs";
 import * as R from "../rules/domains.mjs";
-import { transferDomain, returnDomain, checkLabel, payFromTreasury, rollTable, drawPeople, drawPerson, drawNeighbor } from "../documents/domains.mjs";
+import { transferDomain, returnDomain, checkLabel, payFromTreasury, rollTable, drawPeople, drawPerson, drawNeighbor,
+  holderOf, liegeOf, liegeChainOf, vassalsOf, domainsOf, setHolder, allDomains } from "../documents/domains.mjs";
+import * as RO from "../rules/offices.mjs";
 import * as PV from "../rules/peasants.mjs";
 import { periodAvailable } from "../documents/period.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
-const { ItemSheetV2 } = foundry.applications.sheets;
+const { ActorSheetV2, ItemSheetV2 } = foundry.applications.sheets;
 const L = (k) => game.i18n.localize(k);
 const F = (k, d) => game.i18n.format(k, d);
 const has = (k) => game.i18n.has(k);
@@ -13,7 +15,7 @@ const M = () => PDVF.manor;
 const num = (v) => String(v).replace(".", ",");
 
 /** Listes de la fiche (champs tableau du domaine). */
-const LISTS = ["ledger", "investments", "enhancements", "improvements", "features", "defenses", "professionals", "soldiers", "people", "neighbors"];
+const LISTS = ["ledger", "investments", "enhancements", "improvements", "features", "defenses", "professionals", "soldiers", "people", "neighbors", "offices"];
 /** Table des types de chaque liste et préfixe des libellés. */
 const LIST_DEFS = {
   investments: { table: () => M().investments, label: "PDVF.Manor.Investment" },
@@ -25,10 +27,10 @@ const LIST_DEFS = {
   soldiers: { table: () => Object.keys(M().soldiers).map(id => ({ id })), label: "PDVF.Manor.Soldier" }
 };
 
-const TABS = ["estate", "works", "people", "ledger"];
+const TABS = ["estate", "house", "works", "people", "ledger"];
 
-/** Fiche d'un domaine (Livre des Nobles, chap. 3). */
-export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+/** Fiche d'un domaine (acteur) : le manoir (Livre des Nobles, chap. 3), la maison et la hiérarchie féodale. */
+export class DomaineSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static DEFAULT_OPTIONS = {
     classes: [SYSTEM_ID, "pdvf-sheet", "pdvf-gear-sheet", "pdvf-domain-sheet"],
@@ -50,7 +52,12 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       giveBack: DomaineSheet.#onGiveBack,
       drawPeople: DomaineSheet.#onDrawPeople,
       drawPerson: DomaineSheet.#onDrawPerson,
-      drawNeighbor: DomaineSheet.#onDrawNeighbor
+      drawNeighbor: DomaineSheet.#onDrawNeighbor,
+      openUuid: DomaineSheet.#onOpenUuid,
+      clearHolder: DomaineSheet.#onClearHolder,
+      clearLiege: DomaineSheet.#onClearLiege,
+      addOffice: DomaineSheet.#onAddOffice,
+      clearOfficer: DomaineSheet.#onClearOfficer
     }
   };
 
@@ -65,6 +72,7 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const item = this.document;
+    const actor = item;
     const s = item.system;
     const m = M();
     const info = R.rankInfo(s.rank, PDVF.domainRanks);
@@ -139,8 +147,9 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const due = R.mesnieDue(s.income, m);
 
     return Object.assign(context, {
-      item, system: s, editable: this.isEditable,
-      holder: item.parent?.type === "chevalier" ? item.parent : null,
+      item, actor, system: s, editable: this.isEditable,
+      holder: holderOf(item),
+      ...this.#houseContext(),
       tabs: TABS.map(id => ({ id, label: L(`PDVF.Domain.Tab.${id}`), active: id === active, cssClass: id === active ? "active" : "" })),
       tab: Object.fromEntries(TABS.map(id => [id, id === active ? "active" : ""])),
       rankChoices: Object.entries(PDVF.domainRanks).map(([id, r]) => ({ value: id, label: `${L(`PDVF.Domain.Rank.${id}`)} — ${r.income} £`, selected: id === s.rank })),
@@ -166,6 +175,117 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       hireChoices: choicesFor("professionals", "steward"),
       investCost: m.investmentCost
     });
+  }
+
+  /** Onglet Maison : seigneur, suzerains, vassaux, charges. */
+  #houseContext() {
+    const d = this.document;
+    const s = d.system;
+    const O = PDVF.offices;
+    const who = (a) => (a ? { uuid: a.uuid, name: a.name, img: a.img } : null);
+    const chain = liegeChainOf(d).map(x => ({ uuid: x.uuid, name: x.name, lord: holderOf(x)?.name ?? "", rank: L(`PDVF.Domain.Rank.${x.system.rank}`) }));
+    const liege = liegeOf(d);
+    const resolve = (u) => { const x = globalThis.fromUuidSync?.(u); return x?.type === "domaine" ? x : null; };
+    const liegeChoices = allDomains().filter(x => RO.canHoldFrom(d, x, resolve))
+      .map(x => ({ value: x.uuid, label: `${x.name}${holderOf(x) ? ` (${holderOf(x).name})` : ""}`, selected: x.uuid === s.liege }));
+    const groups = ["family", "great", "household"];
+    const officeChoices = (sel) => groups.map(g => ({
+      label: L(`PDVF.Office.Group.${g}`),
+      options: O.list.filter(o => o.group === g).map(o => ({ value: o.id, label: L(`PDVF.Office.${o.id}`), selected: o.id === sel }))
+    }));
+    const offices = (s.offices ?? []).map((r, index) => {
+      const a = r.uuid ? globalThis.fromUuidSync?.(r.uuid) : null;
+      const def = RO.officeDef(r.office, O);
+      const pay = RO.officePay(r.office, s.rank, O);
+      const glory = RO.officeYearlyGlory(r.office, s.rank, O);
+      const perks = [def?.skill ? L(`PDVF.Skill.${def.skill}`) : "", pay ? `${pay} £` : "", glory ? `${L("PDVF.Glory")} +${glory}` : ""].filter(Boolean).join(" · ");
+      return { ...r, index, groups: officeChoices(r.office), actor: who(a), missing: !!r.uuid && !a, perks };
+    });
+    const vassals = vassalsOf(d).map(x => ({ uuid: x.uuid, name: x.name, lord: holderOf(x)?.name ?? "", rank: L(`PDVF.Domain.Rank.${x.system.rank}`) }));
+    return {
+      officeAddChoices: officeChoices(null),
+      holderInfo: who(holderOf(d)), holderMissing: !!s.holder && !holderOf(d),
+      liegeInfo: liege ? { uuid: liege.uuid, name: liege.name, lord: holderOf(liege)?.name ?? "" } : null,
+      chain, liegeChoices, offices, vassals,
+      appointShare: Math.round(O.appointShare * 100)
+    };
+  }
+
+  /** Un acteur déposé sur la fiche : seigneur, suzerain, vassal ou charge, selon l'endroit (sinon on demande). */
+  async _onDropActor(event, actor) {
+    if (!this.isEditable || !actor) return null;
+    const d = this.document;
+    if (actor.uuid === d.uuid) return null;
+    const zone = event.target?.closest?.("[data-drop]");
+    let target = zone?.dataset.drop ?? null;
+    if (!target) target = await this.#askDropTarget(actor);
+    if (!target) return null;
+    const resolve = (u) => { const x = globalThis.fromUuidSync?.(u); return x?.type === "domaine" ? x : null; };
+    if (actor.type === "domaine") {
+      if (target === "liege") {
+        if (!RO.canHoldFrom(d, actor, resolve)) return ui.notifications.warn(L("PDVF.Domain.LoopWarn"));
+        await d.update({ "system.liege": actor.uuid });
+      } else if (target === "vassal") {
+        if (!RO.canHoldFrom(actor, d, resolve)) return ui.notifications.warn(L("PDVF.Domain.LoopWarn"));
+        if (!actor.isOwner) return ui.notifications.warn(L("PDVF.Domain.NotOwner"));
+        await actor.update({ "system.liege": d.uuid });
+      }
+      this.tabGroups.domain = "house";
+      return this.render();
+    }
+    if (!["chevalier", "pnj"].includes(actor.type)) return null;
+    if (target === "holder") await setHolder(d, actor, F("PDVF.Domain.NewHolder", { name: actor.name }));
+    else {
+      const rows = this.#rows("offices");
+      const index = zone?.dataset.index !== undefined ? Number(zone.dataset.index) : -1;
+      if (rows[index]) Object.assign(rows[index], { uuid: actor.uuid, name: "", since: rows[index].since ?? this.#year() });
+      else rows.push({ office: target === "office" ? "steward" : target, uuid: actor.uuid, name: "", since: this.#year(), notes: "" });
+      await this.#setRows("offices", rows);
+    }
+    this.tabGroups.domain = "house";
+    return this.render();
+  }
+
+  /** Où placer un acteur déposé sans viser une zone précise ? */
+  async #askDropTarget(actor) {
+    const O = PDVF.offices;
+    const opts = actor.type === "domaine"
+      ? [["liege", L("PDVF.Domain.DropLiege")], ["vassal", L("PDVF.Domain.DropVassal")]]
+      : [["holder", L("PDVF.Domain.DropHolder")], ...O.list.map(o => [o.id, L(`PDVF.Office.${o.id}`)])];
+    const r = await DialogV2.wait({
+      window: { title: F("PDVF.Domain.DropTitle", { name: actor.name }) }, classes: [SYSTEM_ID, "pdvf-dialog"], rejectClose: false,
+      content: `<div class="form-group"><label>${L("PDVF.Domain.DropAs")}</label><select name="target">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>`,
+      buttons: [{ action: "ok", label: L("PDVF.Dialog.Ok"), default: true, callback: (e, b) => new foundry.applications.ux.FormDataExtended(b.form).object },
+        { action: "cancel", label: L("PDVF.Dialog.Cancel") }]
+    });
+    return r && r !== "cancel" ? r.target : null;
+  }
+
+  static #onOpenUuid(event, target) {
+    globalThis.fromUuidSync?.(target.dataset.uuid)?.sheet?.render(true);
+  }
+
+  static async #onClearHolder() {
+    const holder = holderOf(this.document);
+    const ok = await DialogV2.confirm({ window: { title: L("PDVF.Domain.ClearHolder") }, content: `<p>${F("PDVF.Domain.ClearHolderText", { name: this.document.name, holder: holder?.name ?? "—" })}</p>`, rejectClose: false });
+    if (ok) await setHolder(this.document, null, F("PDVF.Domain.Returned", { from: holder?.name ?? "—" }));
+  }
+
+  static async #onClearLiege() {
+    return this.document.update({ "system.liege": "" });
+  }
+
+  static async #onAddOffice() {
+    const rows = this.#rows("offices");
+    rows.push({ office: this.element.querySelector("[data-new-office]")?.value || "steward", uuid: "", name: "", since: this.#year(), notes: "" });
+    return this.#setRows("offices", rows);
+  }
+
+  static async #onClearOfficer(event, target) {
+    const rows = this.#rows("offices");
+    const r = rows[Number(target.dataset.index)];
+    if (r) { r.uuid = ""; r.name = ""; }
+    return this.#setRows("offices", rows);
   }
 
   _processFormData(event, form, formData) {
@@ -243,12 +363,12 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   /** Verse une somme sur un investissement (au moins 1 £, un seul investissement par an). */
   static async #onFund(event, target) {
     const domain = this.document;
-    const holder = domain.parent;
+    const holder = holderOf(domain);
     if (holder?.type !== "chevalier") return ui.notifications.warn(L("PDVF.Manor.NoHolder"));
     const index = Number(target.dataset.index);
     const inv = domain.system.investments[index];
     const year = this.#year();
-    const other = holder.items.filter(i => i.type === "domaine").flatMap(d => d.system.investments.map((x, j) => ({ x, d, j })))
+    const other = domainsOf(holder).flatMap(d => d.system.investments.map((x, j) => ({ x, d, j })))
       .find(({ x, d, j }) => x.lastFunded === year && year != null && !(d.id === domain.id && j === index));
     if (other) return ui.notifications.warn(F("PDVF.Manor.AlreadyFunded", { name: other.x.name || L(`PDVF.Manor.Investment.${other.x.type}`) }));
     const name = inv.name || L(`PDVF.Manor.Investment.${inv.type}`);
@@ -275,7 +395,7 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   /** Bâtit un embellissement : le reste du coût est payé d'un coup. */
   static async #onBuild(event, target) {
-    const holder = this.document.parent;
+    const holder = holderOf(this.document);
     if (holder?.type !== "chevalier") return ui.notifications.warn(L("PDVF.Manor.NoHolder"));
     const index = Number(target.dataset.index);
     const rows = this.#rows("enhancements");
@@ -288,7 +408,7 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   /** Répare un investissement détruit (moitié du coût) ou un embellissement en ruine (5 £). */
   static async #onRepair(event, target) {
-    const holder = this.document.parent;
+    const holder = holderOf(this.document);
     if (holder?.type !== "chevalier") return ui.notifications.warn(L("PDVF.Manor.NoHolder"));
     const list = target.dataset.list;
     const index = Number(target.dataset.index);
@@ -305,7 +425,7 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const type = this.element.querySelector("[data-hire-type]")?.value ?? "steward";
     const roll = await new Roll(M().professionalSkill).evaluate();
     const label = L(`PDVF.Manor.Professional.${type}`);
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.document.parent ?? undefined }), flavor: F("PDVF.Manor.Hired", { name: label, skill: roll.total }) });
+    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: holderOf(this.document) ?? this.document }), flavor: F("PDVF.Manor.Hired", { name: label, skill: roll.total }) });
     const rows = this.#rows("professionals");
     rows.push({ type, name: "", skill: roll.total, cost: null, entourage: false });
     return this.#setRows("professionals", rows);
@@ -340,25 +460,23 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     return this.#setRows("improvements", rows);
   }
 
-  /** Fief : transmis à l'héritier (un autre chevalier). */
+  /** Fief : transmis à l'héritier, qui en devient le seigneur. */
   static async #onTransfer() {
     const domain = this.document;
-    const holder = domain.parent;
-    if (!holder) return;
-    const heirs = game.actors.filter(a => a.type === "chevalier" && a.id !== holder.id && a.isOwner);
+    const holder = holderOf(domain);
+    const heirRow = (domain.system.offices ?? []).find(r => r.office === "heir" && r.uuid);
+    const heirs = game.actors.filter(a => a.type === "chevalier" && a.uuid !== holder?.uuid && (a.isOwner || game.user.isGM));
     if (!heirs.length) return ui.notifications.warn(L("PDVF.Domain.NoHeir"));
     const r = await DialogV2.wait({
       window: { title: F("PDVF.Domain.TransferTitle", { name: domain.name }) }, classes: [SYSTEM_ID, "pdvf-dialog"], rejectClose: false,
-      content: `<div class="form-group"><label>${L("PDVF.Domain.Heir")}</label><select name="heir">${heirs.map(a => `<option value="${a.id}">${a.name}</option>`).join("")}</select></div>
+      content: `<div class="form-group"><label>${L("PDVF.Domain.Heir")}</label><select name="heir">${heirs.map(a => `<option value="${a.uuid}" ${a.uuid === heirRow?.uuid ? "selected" : ""}>${a.name}</option>`).join("")}</select></div>
         <p class="pdvf-hint">${L("PDVF.Domain.TransferHint")}</p>`,
       buttons: [{ action: "ok", label: L("PDVF.Domain.Transfer"), default: true, callback: (e, b) => new foundry.applications.ux.FormDataExtended(b.form).object },
         { action: "cancel", label: L("PDVF.Dialog.Cancel") }]
     });
     if (!r || r === "cancel") return;
-    const heir = game.actors.get(r.heir);
-    await this.close();
-    const created = await transferDomain(domain, heir);
-    if (created) ui.notifications.info(F("PDVF.Domain.Transferred", { name: created.name, heir: heir.name }));
+    const heir = globalThis.fromUuidSync?.(r.heir);
+    if (await transferDomain(domain, heir)) ui.notifications.info(F("PDVF.Domain.Transferred", { name: domain.name, heir: heir.name }));
   }
 
   /** Don : retour au seigneur. */
@@ -366,7 +484,28 @@ export class DomaineSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const domain = this.document;
     const ok = await DialogV2.confirm({ window: { title: L("PDVF.Domain.GiveBack") }, content: `<p>${F("PDVF.Domain.GiveBackText", { name: domain.name })}</p>`, rejectClose: false });
     if (!ok) return;
-    await this.close();
     await returnDomain(domain);
+  }
+}
+
+/** Ancien objet « domaine », converti en acteur : la fiche renvoie au domaine. */
+export class LegacyDomainSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: [SYSTEM_ID, "pdvf-sheet", "pdvf-gear-sheet"],
+    position: { width: 420, height: "auto" },
+    actions: { openConverted: LegacyDomainSheet.#onOpen }
+  };
+
+  static PARTS = { sheet: { template: `systems/${SYSTEM_ID}/templates/item/domaine/legacy.hbs` } };
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const uuid = this.document.getFlag(SYSTEM_ID, "converted");
+    return Object.assign(context, { item: this.document, converted: uuid ? globalThis.fromUuidSync?.(uuid) : null });
+  }
+
+  static #onOpen() {
+    const uuid = this.document.getFlag(SYSTEM_ID, "converted");
+    globalThis.fromUuidSync?.(uuid)?.sheet?.render(true);
   }
 }

@@ -11,6 +11,7 @@ const G = `systems/${SYSTEM_ID}/icons/gear`;
 export const ACTOR_ICONS = {
   chevalier: `${T}/knight.svg`,
   cheval: `${T}/horse.svg`,
+  domaine: `${G}/domain.svg`,
   pnj: { squire: `${T}/squire.svg`, follower: `${T}/follower.svg`, character: `${T}/character.svg`, creature: `${T}/creature.svg` }
 };
 

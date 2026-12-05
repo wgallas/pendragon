@@ -3,7 +3,8 @@
     "Actor": {
       "chevalier": "Chevalier",
       "pnj": "PNJ",
-      "cheval": "Cheval"
+      "cheval": "Cheval",
+      "domaine": "Domaine"
     },
     "Item": {
       "bataille": "Bataille",
@@ -11,7 +12,7 @@
       "arme": "Arme",
       "armure": "Armure",
       "bouclier": "Bouclier",
-      "domaine": "Domaine",
+      "domaine": "Domaine (ancien objet)",
       "tournoi": "Tournoi",
       "festin": "Festin",
       "chasse": "Chasse"
@@ -31,7 +32,8 @@
       "domaine": "Fiche de domaine (Pendragon VF)",
       "tournoi": "Fiche de tournoi",
       "festin": "Fiche de festin",
-      "chasse": "Fiche de chasse"
+      "chasse": "Fiche de chasse",
+      "domaineLegacy": "Ancien objet domaine (converti)"
     },
     "Settings": {
       "currentYear": {
@@ -2647,7 +2649,7 @@
     "Domain": {
       "NewName": "Nouveau manoir",
       "New": "Nouveau domaine",
-      "None": "Aucun domaine. Faites glisser un domaine sur la fiche, ou créez-en un.",
+      "None": "Aucun domaine. Faites glisser un domaine (onglet Acteurs) sur la fiche, ou créez-en un.",
       "Totals": "Rentes des domaines",
       "Year": "an",
       "Holder": "Tenu par",
@@ -2691,13 +2693,13 @@
       "Note": "Note",
       "Transfer": "Transmettre à l'héritier",
       "TransferTitle": "Transmettre {name}",
-      "TransferHint": "Le fief passe à l'héritier avec son registre ; l'héritier prend le rang et la Gloire du titre s'il ne les a pas déjà.",
+      "TransferHint": "L'héritier devient le seigneur du domaine, qui garde toute son histoire ; il prend le rang et la Gloire du titre s'il ne les a pas déjà.",
       "Heir": "Héritier",
       "NoHeir": "Aucun autre chevalier que vous puissiez modifier.",
       "Transferred": "{name} passe à {heir}.",
       "Inherited": "Hérité de {from}",
       "GiveBack": "Rendre au seigneur",
-      "GiveBackText": "Le don « {name} » retourne au seigneur et quitte la fiche.",
+      "GiveBackText": "Le don « {name} » retourne au suzerain : il n'a plus de seigneur, et le domaine garde son histoire.",
       "Returned": "Rendu par {from}",
       "DeleteTitle": "Retirer un domaine",
       "DeleteText": "Retirer « {name} » de la fiche ?",
@@ -2719,9 +2721,39 @@
         "estate": "Domaine",
         "works": "Aménagements",
         "people": "Gens",
-        "ledger": "Registre"
+        "ledger": "Registre",
+        "house": "Maison"
       },
-      "LandCol": "Terre"
+      "LandCol": "Terre",
+      "Folder": "Domaines",
+      "NoCreatePermission": "Vous n'avez pas le droit de créer des acteurs : demandez au MJ de créer le domaine.",
+      "HolderSection": "Seigneur du domaine",
+      "HolderMissing": "Le seigneur de ce domaine n'existe plus dans le monde.",
+      "NoHolderDrop": "Aucun seigneur : faites glisser ici un chevalier ou un PNJ.",
+      "LiegeSection": "Suzerains",
+      "NoLiegeDrop": "tenu de personne dans le monde : faites glisser ici le domaine de son suzerain.",
+      "HeldFrom": "Tenu de",
+      "LiegeHint": "La chaîne remonte de suzerain en suzerain : le manoir est tenu de la baronnie, la baronnie du comté, le comté du royaume. Le seigneur du domaine dont celui-ci est tenu est le suzerain de son seigneur.",
+      "VassalsSection": "Vassaux",
+      "NoVassals": "Aucun domaine n'est tenu de celui-ci : faites-en glisser un ici.",
+      "LoopWarn": "Ce lien ferait tourner la chaîne des suzerains en rond.",
+      "NotOwner": "Vous ne pouvez pas modifier ce domaine-là.",
+      "NewHolder": "{name} devient seigneur du domaine",
+      "DropTitle": "Quelle place pour {name} ?",
+      "DropAs": "Rôle",
+      "DropHolder": "Seigneur du domaine",
+      "DropLiege": "Suzerain : ce domaine-ci en est tenu",
+      "DropVassal": "Vassal : il est tenu de ce domaine-ci",
+      "ClearHolder": "Retirer le seigneur",
+      "ClearHolderText": "« {name} » n'aura plus de seigneur ({holder} le quitte). Le domaine garde son histoire.",
+      "LordText": "Suzerain (s'il n'a pas de domaine dans le monde)",
+      "LegacyText": "Les domaines sont désormais des acteurs (onglet Acteurs, dossier « Domaines »). Cet ancien objet a été converti ; il n'est plus utilisé et peut être supprimé.",
+      "LegacyPending": "La conversion se fera au prochain chargement du monde par le MJ.",
+      "Migrated": "{n} domaine(s) converti(s) en acteurs (dossier « Domaines »). Les anciens objets sont gardés, marqués « convertis ».",
+      "Release": "Ne plus tenir ce domaine",
+      "ReleaseText": "{name} ne tiendra plus « {domain} ». Le domaine reste dans le monde, sans seigneur, avec toute son histoire.",
+      "Liege": "Suzerain",
+      "NowActor": "Les domaines sont désormais des acteurs : créez-les dans l'onglet Acteurs (type Domaine), ou depuis la fiche d'un chevalier."
     },
     "Favor": {
       "Title": "Faveurs",
@@ -4907,6 +4939,50 @@
         "bind": " et tenir la lame"
       },
       "PriseTag": "prise"
+    },
+    "Office": {
+      "Section": "Charges de la maison",
+      "Col": "Charge",
+      "Holder": "Titulaire",
+      "Notes": "Notes",
+      "Clear": "Délier le personnage",
+      "Missing": "Personnage introuvable",
+      "DropOrName": "Glisser un personnage, ou un nom",
+      "Add": "Ajouter une charge",
+      "Hint": "Glissez un personnage (PJ ou PNJ) sur une charge, ou n'importe où sur la fiche. Le chevalier qui tient une charge coche sa compétence clé chaque hiver. Chez un seigneur banneret ou plus, la charge rapporte une pension (Table 3.4 du Book of the Warlord), et un grand office donne 50 points de Gloire par an (Book of the Entourage) et, à la nomination, le dixième de la Gloire du titre du seigneur (Lordly Domains). L'intendant et le sénéchal peuvent tester la Gestion du domaine ; la dame permet la relance.",
+      "Group": {
+        "family": "Famille du seigneur",
+        "great": "Grands offices",
+        "household": "Maison"
+      },
+      "lady": "Dame (ou époux)",
+      "heir": "Héritier",
+      "guardian": "Tuteur (garde des pupilles)",
+      "seneschal": "Sénéchal",
+      "marshal": "Maréchal",
+      "constable": "Connétable",
+      "castellan": "Châtelain",
+      "champion": "Champion",
+      "masterAtArms": "Maître d'armes",
+      "chamberlain": "Chambellan",
+      "steward": "Intendant",
+      "butler": "Échanson",
+      "huntsman": "Veneur",
+      "chaplain": "Chapelain (ou druide)",
+      "almoner": "Aumônier",
+      "clerk": "Clerc",
+      "herald": "Héraut",
+      "envoy": "Envoyé",
+      "AppointEvent": "Charge : {office} ({domain})",
+      "Appointed": "{name} : {office} de {domain}",
+      "AppointGlory": "Gloire de la nomination : +{glory} (chronique).",
+      "KnightSection": "Charges",
+      "KnightNone": "Aucune charge. Le seigneur d'un domaine peut faire glisser ce chevalier dans l'onglet Maison de son domaine.",
+      "At": "{office} — {domain}{lord}",
+      "WinterLine": "{office} de {domain} : pension {pay} £",
+      "WinterGlory": "Charges",
+      "WinterChecks": "Charges : {skills} cochée(s).",
+      "WinterInfo": "Charges : pension de {pay} £ versée au trésor avec l'entretien ; {glory} points de Gloire de charge ; compétences cochées : {skills}."
     }
   }
 }

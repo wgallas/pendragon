@@ -41,8 +41,19 @@ export function mergeSection(content, section, html) {
   const block = `<div data-pdvf-section="${section}">${html}</div>`;
   const re = new RegExp(`<div[^>]*data-pdvf-section="${section}"[^>]*>[\\s\\S]*?</div>`);
   if (re.test(content ?? "")) return content.replace(re, () => block);
+  // Nouvelle section : avant la première section d'une étape plus tardive de l'hiver.
+  const rank = SECTION_ORDER.indexOf(section);
+  if (rank >= 0) {
+    for (const later of SECTION_ORDER.slice(rank + 1)) {
+      const m = (content ?? "").match(new RegExp(`<div[^>]*data-pdvf-section="${later}"`));
+      if (m) return content.slice(0, m.index) + block + content.slice(m.index);
+    }
+  }
   return `${content ?? ""}${block}`;
 }
+
+/** Ordre des sections dans la page d'un hiver (celui des étapes). */
+export const SECTION_ORDER = ["solo", "event", "lands", "court"];
 
 /**
  * Écrit (ou réécrit) la section d'une étape dans la page de l'hiver.

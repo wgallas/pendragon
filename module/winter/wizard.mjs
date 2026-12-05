@@ -10,6 +10,7 @@ import * as Solo from "./solo.mjs";
 import * as Money from "./money.mjs";
 import { openChronicle } from "./chronicle.mjs";
 import * as Story from "./story.mjs";
+import * as SoloStory from "./solo-story.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -273,7 +274,9 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.actor.isOwner) return;
     const textarea = this.element.querySelector('textarea[data-scope="event"]');
     if (textarea && st.event) st.event.answer = textarea.value;
+    for (const el of this.element.querySelectorAll('textarea[data-scope="solo"]')) SoloStory.setSoloAnswer(st, el.dataset.run, el.dataset.target, el.value);
     if (E.STEPS[st.step] === "event" && st.event?.outcome && !st.event.chronicled) await Story.writeEventChronicle(this.actor, st);
+    if (E.STEPS[st.step] === "solo" && SoloStory.hasSoloStory(st) && !st.solo?.chronicled) await Solo.chronicleSolo(this.actor, st);
   }
 
   static async #onPrev() {
@@ -331,6 +334,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       el.addEventListener("change", async () => {
         if (!this.actor.isOwner) return;
         if (el.dataset.scope === "event" && this.wstate.event) this.wstate.event.answer = el.value;
+        else if (el.dataset.scope === "solo") SoloStory.setSoloAnswer(this.wstate, el.dataset.run, el.dataset.target, el.value);
         else Lands.setAnswer(this.wstate, el.dataset.domain, el.dataset.answer, el.value);
         await this.#save();
       });
@@ -423,6 +427,11 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
         }); break;
         case "landChronicle": await Lands.writeLandsChronicle(actor, st); break;
         case "openChronicle": openChronicle(actor, st.year); break;
+        case "soloChronicle": {
+          for (const el of this.element.querySelectorAll('textarea[data-scope="solo"]')) SoloStory.setSoloAnswer(st, el.dataset.run, el.dataset.target, el.value);
+          await Solo.chronicleSolo(actor, st);
+          break;
+        }
         case "eventChronicle": {
           const ta = this.element.querySelector('textarea[data-scope="event"]');
           if (ta && st.event) st.event.answer = ta.value;

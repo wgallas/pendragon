@@ -10,6 +10,7 @@ import * as W from "../rules/winter.mjs";
 import { resolveTest, traitPair } from "../rules/resolution.mjs";
 import { normalizeLabel } from "../rules/followers.mjs";
 import { bump, addPounds, opposite } from "./engine.mjs";
+import * as SS from "./solo-story.mjs";
 
 const L = (k) => game.i18n.localize(k);
 const F = (k, d) => game.i18n.format(k, d);
@@ -268,6 +269,7 @@ export async function startSolo(actor, state, kind, { assignment = null } = {}) 
     run.extra = { site: "", paid: null, devotion: "", miracles: 0, chosen: [] };
   }
   solo.runs.push(run);
+  if (kind === "madness") solo.chronicled = false;
   if (lines.length) await card(actor, L(`PDVF.Solo.Kind.${kind}`), lines, rolls, L("PDVF.Winter.Step.solo"));
   return state;
 }
@@ -363,6 +365,7 @@ export async function testActivity(actor, state, runId, actId, picks = {}) {
   }
   act.results = results;
   act.tested = true;
+  solo.chronicled = false;
   if (glory) state.glory.push({ label: F("PDVF.Solo.GloryLabel", { activity: activityTitle(act) }), value: glory });
   if (act.special === "tournament") {
     const g = S.localTournamentGlory(results);
@@ -396,6 +399,7 @@ async function illness(actor, state, run, act) {
   }
   act.tested = true;
   act.results = [{ key: "char.con", outcome: t.outcome, die: t.die, label: t.label }];
+  soloState(state).chronicled = false;
   await card(actor, activityTitle(act), lines, rolls, L("PDVF.Winter.Step.solo"));
   return null;
 }
@@ -464,6 +468,7 @@ export async function lostSeason(actor, state, runId) {
     if (!OK(t.outcome)) lines.push(L("PDVF.Solo.Line.HorseLost"));
   }
   ex.seasons.push({ season, die: r.total, mod, total, id: row.id });
+  soloState(state).chronicled = false;
   if (row.home) { run.done = true; ex.home = true; lines.push(L("PDVF.Solo.Line.Home")); }
   else if (row.far) { run.done = true; ex.far = true; }
   else if (season >= 4) { run.done = true; ex.still = true; lines.push(L("PDVF.Solo.Line.StillLost")); }
@@ -558,6 +563,7 @@ export async function pilgrimage(actor, state, runId, { site, mode = "paid", pou
     if (outcome === "critical") await actor.markExperience(dev);
   } else lines.push(L("PDVF.Solo.Line.NoDevotion"));
   run.extra.devotion = outcome;
+  solo.chronicled = false;
   run.extra.miracles = S.PILGRIMAGE.miracles[outcome] ?? 0;
   if (outcome === "fumble") {
     const b = await d(S.PILGRIMAGE.banned.replace(/D/g, "d"));
@@ -619,7 +625,10 @@ export function soloView(actor, state) {
       ...run, title: L(`PDVF.Solo.Kind.${run.kind}`), removable: !run.activities.some(a => a.tested) && !run.extra?.seasons?.length && (run.extra?.paid === null || run.extra?.paid === undefined) && run.kind !== "madness",
       isLost: run.kind === "lost", isPilgrimage: run.kind === "pilgrimage", isMadness: run.kind === "madness",
       madnessText: run.kind === "madness" ? `${run.extra.roll} — ${L(`PDVF.Solo.Madness.${run.extra.roll}`)}` : "",
-      seasons: (run.extra?.seasons ?? []).map(s => ({ ...s, text: L(`PDVF.Solo.Lost.${s.id}`) })),
+      question: run.kind === "madness" ? SS.madnessQuestion(run)
+        : run.kind === "pilgrimage" ? SS.pilgrimageQuestion(run, pilgrimageSites(actor).find(s => s.id === run.extra.site)?.name) : "",
+      answer: run.extra?.answer ?? "",
+      seasons: (run.extra?.seasons ?? []).map((s, i) => ({ ...s, i, text: L(`PDVF.Solo.Lost.${s.id}`), question: SS.seasonQuestion(s), answer: s.answer ?? "" })),
       lostCarry: run.extra?.carry ?? 0, lostStatus: run.extra?.home ? L("PDVF.Solo.Line.Home") : run.extra?.far ? L("PDVF.Solo.Lost.woodsman") : run.extra?.still ? L("PDVF.Solo.Line.StillLost") : "",
       sites: run.kind === "pilgrimage" ? pilgrimageSites(actor).map((s, i) => ({
         id: s.id, label: s.name, group: s.group, selected: s.id === run.extra.site, first: i === 0,
@@ -636,7 +645,7 @@ export function soloView(actor, state) {
       chosenMiracles: (run.extra?.chosen ?? []).map(m => L(`PDVF.Solo.Miracle.${m}`) + (run.extra.results?.[m] ? ` (+${run.extra.results[m]})` : "")),
       charOptions: PDVF.characteristics.map(k => ({ id: k, label: L(`PDVF.Char.${k}.long`) })),
       activities: run.activities.map(a => ({
-        ...a, title: activityTitle(a),
+        ...a, title: activityTitle(a), question: SS.activityQuestion(a), answer: a.answer ?? "",
         fixed: a.keys.map(k => { const real = soloKey(actor, k); return { label: real ? actor.getRollable(real).label : labelOf(actor, k), missing: !real, already: !!real && solo.checked.includes(real) }; }),
         slotViews: a.slots.map((slot, i) => ({ i, n: slotCount(slot), label: L(`PDVF.Solo.Slot.${slot.oneOf ? "oneOf" : slot.pick}`), options: slotOptions(actor, slot).map(o => ({ ...o, text: `${o.label} ${o.value}` })),
           range: Array.from({ length: Math.min(slotCount(slot), slotOptions(actor, slot).length) }, (_, j) => j) })),
@@ -646,6 +655,32 @@ export function soloView(actor, state) {
         payEach: a.extra?.both ? S.REVOLT.payBoth : S.REVOLT.pay
       }))
     })),
-    extraTraining: Number(state.training?.extra) || 0
+    extraTraining: Number(state.training?.extra) || 0,
+    story: SS.hasSoloStory(state), chronicled: !!solo.chronicled
   };
+}
+
+/** Ce que la chronique doit savoir pour raconter les scénarios en solo. */
+function storyInfo(actor) {
+  return {
+    title: (run) => L(`PDVF.Solo.Kind.${run.kind}`),
+    activityTitle,
+    outcome: (o) => (o === "already" ? L("PDVF.Solo.AlreadyShort") : o ? L(`PDVF.Outcome.${o}`) : ""),
+    madnessText: (run) => L(`PDVF.Solo.Madness.${run.extra.roll}`),
+    lostText: (id) => L(`PDVF.Solo.Lost.${id}`),
+    lostStatus: (run) => (run.extra?.home ? L("PDVF.Solo.Line.Home") : run.extra?.far ? L("PDVF.Solo.Lost.woodsman") : L("PDVF.Solo.Line.StillLost")),
+    siteName: (run) => pilgrimageSites(actor).find(s => s.id === run.extra.site)?.name ?? "",
+    extra: (act) => {
+      const bits = [];
+      if (act.special === "tournament" && act.extra?.glory) bits.push(`+${act.extra.glory} ${L("PDVF.Glory")}`);
+      if (act.extra?.prize) bits.push(`${L("PDVF.Solo.PrizeWon")} ${act.extra.prize} £`);
+      if (act.extra?.spoils) bits.push(`${L("PDVF.Solo.Spoils")} : ${act.extra.spoils} d.`);
+      return bits.join(" · ");
+    }
+  };
+}
+
+/** Inscrit (ou réinscrit) les scénarios en solo dans la chronique de l'hiver. */
+export async function chronicleSolo(actor, state) {
+  return SS.writeSoloChronicle(actor, state, storyInfo(actor));
 }

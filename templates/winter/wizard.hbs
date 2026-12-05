@@ -20,7 +20,9 @@
       <section class="pdvf-solo-run {{#if done}}done{{/if}}">
         <h3 class="pdvf-h3">{{title}}
           {{#if removable}}<button type="button" class="pdvf-icon-btn" data-action="run" data-op="soloRemove" data-run="{{id}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}">×</button>{{/if}}</h3>
-        {{#if isMadness}}<p class="pdvf-winter-text">{{madnessText}}</p>{{/if}}
+        {{#if isMadness}}<p class="pdvf-winter-text">{{madnessText}}</p>
+        {{#if question}}<label class="pdvf-story-question"><span>{{question}}</span>
+            <textarea rows="2" data-answer="solo" data-scope="solo" data-run="{{id}}" data-target="run" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>{{/if}}{{/if}}
 
         {{#each activities}}
         <div class="pdvf-winter-land pdvf-solo-act" data-group="solo-{{id}}">
@@ -56,12 +58,20 @@
             <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="soloTest" data-run="{{../id}}" data-act="{{id}}"><i class="fa-solid fa-dice-d20"></i> {{localize "PDVF.Solo.TestAll"}}</button>
             {{/if}}
           {{/if}}
+          {{#if question}}
+          <label class="pdvf-story-question"><span>{{question}}</span>
+            <textarea rows="2" data-answer="solo" data-scope="solo" data-run="{{../id}}" data-target="act:{{id}}" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>
+          {{/if}}
         </div>
         {{/each}}
 
         {{#if isLost}}
         <div class="pdvf-winter-land">
-          {{#if seasons.length}}<ul class="pdvf-winter-list">{{#each seasons}}<li>{{localize "PDVF.Solo.Season"}} {{season}} : {{die}} {{#if mod}}({{mod}}){{/if}} = {{total}} — {{text}}</li>{{/each}}</ul>{{/if}}
+          {{#each seasons}}
+          <p>{{localize "PDVF.Solo.Season"}} {{season}} : {{die}} {{#if mod}}({{mod}}){{/if}} = {{total}} — {{text}}</p>
+          <label class="pdvf-story-question"><span>{{question}}</span>
+            <textarea rows="2" data-answer="solo" data-scope="solo" data-run="{{../id}}" data-target="season:{{i}}" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>
+          {{/each}}
           {{#if done}}<p><strong>{{lostStatus}}</strong></p>
           {{else}}<p class="pdvf-hint">{{localize "PDVF.Solo.LostHint"}}{{#if lostCarry}} ({{lostCarry}}){{/if}}</p>
           <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="lostSeason" data-run="{{id}}"><i class="fa-solid fa-tree"></i> {{localize "PDVF.Solo.NextSeason"}}</button>{{/if}}
@@ -73,6 +83,8 @@
           {{#if devotionLabel}}
           <p>{{siteName}}{{#if motiveLabel}} ({{motiveLabel}}){{/if}} · {{localize "PDVF.Solo.Devotion"}} : <strong>{{devotionLabel}}</strong>{{#if extra.banned}} · {{localize "PDVF.Solo.Banned"}} {{extra.banned}}{{/if}}</p>
           {{#if chosenMiracles.length}}<ul class="pdvf-winter-list">{{#each chosenMiracles}}<li><i class="fa-solid fa-star"></i> {{this}}</li>{{/each}}</ul>{{/if}}
+          {{#if question}}<label class="pdvf-story-question"><span>{{question}}</span>
+            <textarea rows="2" data-answer="solo" data-scope="solo" data-run="{{id}}" data-target="run" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>{{/if}}
           {{#if miraclesLeft}}
           <div class="pdvf-wiz-inline wrap">
             <span class="pdvf-hint-inline">{{localize "PDVF.Solo.MiraclesLeft"}} {{miraclesLeft}}</span>
@@ -133,6 +145,14 @@
         <p class="pdvf-hint">{{localize "PDVF.Solo.WhoDecides"}}</p>
       </div>
       {{#if extraTraining}}<p class="pdvf-wiz-note">{{localize "PDVF.Solo.Line.DoubleTraining"}}</p>{{/if}}
+      {{#if story}}
+      <div class="pdvf-wiz-inline wrap">
+        {{#if chronicled}}
+        <button type="button" class="pdvf-btn" data-action="run" data-op="openChronicle"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{localize "PDVF.Chronicle.Open"}}</button>
+        <button type="button" class="pdvf-btn pdvf-mini" data-action="run" data-op="soloChronicle" data-tooltip="{{localize 'PDVF.Story.Solo.RewriteTip'}}">{{localize "PDVF.Chronicle.Rewrite"}}</button>
+        {{else}}<span class="pdvf-hint-inline">{{localize "PDVF.Story.Solo.Hint"}}</span>{{/if}}
+      </div>
+      {{/if}}
     {{/with}}
     {{/if}}
 

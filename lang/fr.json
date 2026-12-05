@@ -5051,7 +5051,115 @@
       "EventTitle": "L'événement de l'hiver",
       "EventTest": "test de {label} : {outcome}",
       "EventHint": "L'événement s'inscrira dans la chronique de l'hiver quand vous passerez à l'étape suivante.",
-      "RewriteTip": "Réécrit la section de l'événement dans la chronique avec votre réponse actuelle (ce que vous avez ajouté dans cette section de la page sera remplacé)."
+      "RewriteTip": "Réécrit la section de l'événement dans la chronique avec votre réponse actuelle (ce que vous avez ajouté dans cette section de la page sera remplacé).",
+      "Solo": {
+        "Title": "L'année du chevalier",
+        "Why": "Pourquoi : {reason}.",
+        "ThePlace": "Le lieu saint",
+        "Hint": "Ces récits s'inscriront dans la chronique de l'hiver quand vous passerez à l'étape suivante.",
+        "RewriteTip": "Réécrit la section de l'année dans la chronique avec vos réponses actuelles (ce que vous avez ajouté dans cette section de la page sera remplacé).",
+        "Act": {
+          "escort": {
+            "good": "Qui escortiez-vous, et quel danger avez-vous détourné en chemin ?",
+            "plain": "Qui escortiez-vous, et de quoi avez-vous parlé sur la route ?",
+            "bad": "Qu'est-ce qui a mal tourné pendant l'escorte, et qui vous le reproche ?"
+          },
+          "garrison": {
+            "good": "Quelle alerte avez-vous déjouée pendant votre garde, et qui l'a su ?",
+            "plain": "Avec qui avez-vous partagé les longues heures de garde ?",
+            "bad": "Quelle faute avez-vous commise de garde, et qui en a fait les frais ?"
+          },
+          "illness": {
+            "good": "Qui vous a soigné, et à quoi pensiez-vous pendant la fièvre ?",
+            "plain": "Combien de temps la maladie vous a-t-elle tenu au lit, et qui vous a veillé ?",
+            "bad": "Quelle trace la maladie vous a-t-elle laissée, et qui s'en est aperçu ?"
+          },
+          "tourney": {
+            "good": "Quel adversaire avez-vous défait, et qui vous regardait depuis les tribunes ?",
+            "plain": "Contre qui avez-vous jouté, et qu'avez-vous appris de lui ?",
+            "bad": "Qui vous a jeté à bas, et comment avez-vous pris la défaite ?"
+          },
+          "court": {
+            "good": "Quelle parole ou quel geste vous a fait remarquer à la cour ?",
+            "plain": "Qui avez-vous croisé à la cour, et quelle nouvelle y avez-vous apprise ?",
+            "bad": "Quel faux pas avez-vous commis à la cour, et qui s'en souviendra ?"
+          },
+          "royalCity": {
+            "good": "Qu'avez-vous accompli en ville qui a fait parler de vous ?",
+            "plain": "Qu'est-ce qui vous a le plus frappé dans la ville royale ?",
+            "bad": "Quel ennui vous est arrivé en ville, et qui vous a tiré d'affaire ?"
+          },
+          "lordVisit": {
+            "good": "Qu'avez-vous fait chez ce grand seigneur qui lui a plu ?",
+            "plain": "Chez quel seigneur étiez-vous reçu, et qui avez-vous rencontré sous son toit ?",
+            "bad": "Quelle maladresse a refroidi votre hôte, et comment avez-vous pris congé ?"
+          },
+          "escortNear": {
+            "good": "Qui accompagniez-vous, et quelle rencontre a rendu le chemin mémorable ?",
+            "plain": "Vers quel lieu proche alliez-vous, et pour quelle affaire ?",
+            "bad": "Qu'est-ce qui, sur ce court trajet, a failli tourner au désastre ?"
+          },
+          "escortFar": {
+            "good": "Quelle contrée lointaine avez-vous traversée, et qu'y avez-vous accompli ?",
+            "plain": "Jusqu'où êtes-vous allé, et qu'avez-vous rapporté de ce voyage ?",
+            "bad": "Quelle épreuve de ce long voyage vous hante encore ?"
+          },
+          "localTournament": {
+            "good": "Qui vous a remis le prix, et qu'avez-vous fait de votre victoire ?",
+            "plain": "Qui tenait ce petit tournoi, et contre quels voisins avez-vous couru ?",
+            "bad": "Quel voisin vous a fait mordre la poussière, et en parle-t-il encore ?"
+          },
+          "revolt": {
+            "good": "Qu'est-ce qui avait poussé ces paysans à se soulever, et qu'avez-vous fait des meneurs ?",
+            "plain": "Qui menait la révolte, et qu'est-il devenu ?",
+            "bad": "Qui avez-vous laissé tomber dans la mêlée contre les révoltés ?"
+          }
+        },
+        "Lost": {
+          "starve": "Qu'avez-vous mangé pour survivre, et à quel prix ?",
+          "wander": "Qu'avez-vous vu ou entendu dans le silence de la forêt ?",
+          "villager": "Qui était ce villageois, et qu'avez-vous promis en échange de son aide ?",
+          "beast": "À quoi ressemblait la bête, et comment lui avez-vous échappé ?",
+          "bandits": "Qui menait ces bandits, et que vous ont-ils pris ?",
+          "trail": "Où la piste semblait-elle vous mener, et qu'y avait-il au bout ?",
+          "stream": "Pourquoi avez-vous dû franchir ce torrent, et qu'y avez-vous perdu ?",
+          "faeEye": "Qu'a dit la fée en prenant votre œil, et la reverrez-vous ?",
+          "faeDecline": "Quel prix la fée vous a-t-elle fait payer, et pourquoi vous ?",
+          "hunter": "Quel chasseur vous a mené à l'abbaye, et qui vous y a reçu ?",
+          "rough": "Quel ravin ou quelle pente a mis votre monture à l'épreuve ?",
+          "woodsman": "Qui était cet homme des bois, et que vous a appris l'ermite ?",
+          "hermit": "Quelle parole de l'ermite emportez-vous avec vous ?",
+          "arrive": "Où alliez-vous avant de vous perdre, et qui vous y attendait ?"
+        },
+        "Madness": {
+          "1": "Quels bergers vous ont recueilli, et que leur avez-vous raconté dans votre délire ?",
+          "2": "Où la fée vous a-t-elle retenu, et qu'y avez-vous vu ?",
+          "3": "Quel chevalier vous a rendu la mémoire, et que vous a-t-il rappelé ?",
+          "4": "Quel chevalier vous a soigné en ville, et que lui devez-vous ?",
+          "5": "De quoi vous souvenez-vous de ces mois passés comme une bête ?",
+          "6": "Qu'a dit l'ermite en vous voyant arriver avec l'homme sauvage ?",
+          "7": "Où avez-vous vu la licorne, et à qui oserez-vous le raconter ?",
+          "8": "Où avez-vous jeté vos armes, et qui les a retrouvées ?",
+          "9": "Comment l'ermite vous a-t-il guéri, et que vous a-t-il demandé ?",
+          "10": "Quel druide vous a guéri, et quel rite a-t-il accompli ?",
+          "11": "Dans quel village avez-vous vécu en roturier, et qui y avez-vous aimé ou détesté ?",
+          "12": "Qu'avez-vous fait pour ces bandits, et pourquoi vous ont-ils laissé partir ?",
+          "13": "Qui était ce chevalier pauvre, et comment lui rendrez-vous ses soins ?",
+          "14": "Qui étaient ces chevaliers que vous avez fuis, et que croyiez-vous qu'ils vous voulaient ?",
+          "15": "Pourquoi ces chevaliers vous poursuivaient-ils, et l'avez-vous appris depuis ?",
+          "16": "Qui était le chevalier-ermite, et qu'avez-vous trouvé parmi ses biens ?",
+          "17": "Qui vous a reconnu au château de votre seigneur, et comment vous a-t-on accueilli ?",
+          "18": "Dans quelle ville avez-vous mendié, et quelle humiliation vous a rendu la raison ?",
+          "19": "Qu'a dit la fée en prenant votre œil, et pourquoi vous a-t-elle choisi ?",
+          "20": "Qu'avez-vous prophétisé dans la forêt, et qui l'a entendu ?"
+        },
+        "Pilgrim": {
+          "critical": "{site} : quel signe y avez-vous reçu, et qui en a été témoin ?",
+          "success": "{site} : quelle grâce y avez-vous sentie, et qu'avez-vous promis en retour ?",
+          "failure": "{site} : qu'est-ce qui, là-bas, vous a laissé le cœur vide ?",
+          "fumble": "{site} : quelle faute y avez-vous commise, et qui vous en a chassé ?"
+        }
+      }
     }
   }
 }

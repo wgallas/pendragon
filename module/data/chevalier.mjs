@@ -150,7 +150,8 @@ export class ChevalierData extends foundry.abstract.TypeDataModel {
       invokedToday: new fields.ArrayField(new fields.StringField()),
       // Suite : PNJ rattachés (écuyers, serviteurs, soldats), par UUID.
       followers: new fields.ArrayField(new fields.SchemaField({ uuid: new fields.StringField({ initial: "" }) })),
-      // Écurie : chevaux rattachés (UUID et rôle), et cheval de guerre principal.
+      // Écurie : les chevaux sont des objets « cheval » de la fiche ; « horses » ne sert plus qu’à la conversion
+      // des anciens chevaux-acteurs. Cheval de guerre principal : identifiant de l’objet.
       horses: new fields.ArrayField(new fields.SchemaField({
         uuid: new fields.StringField({ initial: "" }),
         role: new fields.StringField({ initial: "riding" })

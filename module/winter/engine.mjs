@@ -170,7 +170,8 @@ export async function onWinterUpdate(data) {
   if (!user || !knight?.testUserPermission(user, "OWNER")) return;
   const doc = fromUuidSync(data.uuid);
   // Suivants et chevaux du chevalier, ou domaines dont il est le seigneur.
-  const linked = [...(knight.system.followers ?? []), ...(knight.system.horses ?? [])].some(x => x.uuid === data.uuid)
+  const linked = (knight.system.followers ?? []).some(x => x.uuid === data.uuid)
+    || (doc?.documentName === "Item" && doc.parent === knight)
     || (doc?.type === "domaine" && doc.system.holder === knight.uuid);
   if (!linked) return;
   if (doc) await doc.update(data.changes);

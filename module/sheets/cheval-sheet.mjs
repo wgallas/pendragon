@@ -6,13 +6,16 @@ import { horseTypeLabel } from "../documents/followers.mjs";
 import { periodAvailable } from "../documents/period.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
-const { ActorSheetV2 } = foundry.applications.sheets;
+const { ActorSheetV2, ItemSheetV2 } = foundry.applications.sheets;
 const L = (k) => game.i18n.localize(k);
 const F = (k, d) => game.i18n.format(k, d);
 const NULLABLE = ["system.born"];
 
-/** Fiche de cheval (Livre du joueur, chap. 10). */
-export class ChevalSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+/**
+ * Fiche de cheval (Livre du joueur, chap. 10). Un cheval de monte est un objet de la fiche de son chevalier ;
+ * la même fiche sert aux anciens chevaux-acteurs, le temps de les convertir.
+ */
+const horseSheet = (Base) => class extends HandlebarsApplicationMixin(Base) {
 
   _editMode = false;
 
@@ -22,17 +25,17 @@ export class ChevalSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
-      toggleEdit: ChevalSheet.#onToggleEdit,
-      roll: ChevalSheet.#onRoll,
-      damage: ChevalSheet.#onDamage,
-      exhaustion: ChevalSheet.#onExhaustion,
-      step: ChevalSheet.#onStep,
-      age: ChevalSheet.#onAge,
-      applyType: ChevalSheet.#onApplyType,
-      rollPersonality: ChevalSheet.#onRollPersonality,
-      removePersonality: ChevalSheet.#onRemovePersonality,
-      editImage: ChevalSheet.#onEditImage,
-      openOwner: ChevalSheet.#onOpenOwner
+      toggleEdit: onToggleEdit,
+      roll: onRoll,
+      damage: onDamage,
+      exhaustion: onExhaustion,
+      step: onStep,
+      age: onAge,
+      applyType: onApplyType,
+      rollPersonality: onRollPersonality,
+      removePersonality: onRemovePersonality,
+      editImage: onEditImage,
+      openOwner: onOpenOwner
     }
   };
 
@@ -49,7 +52,7 @@ export class ChevalSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const d = s.derived;
     const editMode = this._editMode && this.isEditable;
     const max = Math.max(1, s.health.hp.max);
-    const owners = game.actors?.filter?.(a => a.type === "chevalier" && a.system.horses?.some(h => h.uuid === actor.uuid)) ?? [];
+    const owners = actor.parent?.type === "chevalier" ? [actor.parent] : [];
     const opt = (list, current, prefix) => list.map(id => ({ value: id, label: L(`${prefix}.${id}`), selected: id === current }));
     const groups = ["war", "riding", "work", "fae"].map(g => ({
       label: L(`PDVF.Horse.Group.${g}`),
@@ -119,82 +122,90 @@ export class ChevalSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     }
     return data;
   }
+};
 
-  static #onToggleEdit() { this._editMode = !this._editMode; this.render(); }
+/* Actions (appelées avec la fiche pour « this ») */
 
-  static async #onRoll(event, target) {
-    const key = target.dataset.key;
-    const rollable = this.document.getRollable(key);
-    if (!rollable) return;
-    let options = { modifier: 0 };
-    if (event.shiftKey) { options = await promptTestOptions(this.document, rollable, 0); if (!options) return; }
-    await rollAttribute(this.document, key, options);
-  }
+function onToggleEdit() { this._editMode = !this._editMode; this.render(); }
 
-  static async #onDamage(event, target) {
-    const which = target.dataset.which;
-    const formula = which === "charge" ? this.document.system.charge : this.document.system.damage;
-    await rollDamage(this.document, formula, L(which === "charge" ? "PDVF.Horse.ChargeDamage" : "PDVF.Horse.Damage"));
-  }
-
-  static async #onExhaustion() { await rollHorseExhaustion(this.document); }
-
-  static #onStep(event, target) {
-    const input = target.closest(".pdvf-stepper")?.querySelector("input");
-    if (!input) return;
-    let value = (Number(input.value) || 0) + (Number(target.dataset.step) || 0);
-    if (input.min !== "") value = Math.max(Number(input.min), value);
-    input.value = value;
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-
-  /** Âge + ou − 1 an (l'année de naissance suit ; l'âge suit ensuite l'année de jeu). */
-  static async #onAge(event, target) {
-    const step = Number(target.dataset.step) || 0;
-    const year = Number(game.settings.get(SYSTEM_ID, "currentYear")) || 508;
-    const born = this.document.system.born ?? (year - 6);
-    await this.document.update({ "system.born": year - Math.max(0, year - born + step) });
-  }
-
-  /** Remet les valeurs du type choisi (Tables 10.2 à 10.4). */
-  static async #onApplyType() {
-    const ok = await foundry.applications.api.DialogV2.confirm({
-      window: { title: L("PDVF.Horse.ApplyType") },
-      classes: [SYSTEM_ID, "pdvf-dialog"],
-      content: `<p>${F("PDVF.Horse.ApplyTypeConfirm", { type: L(`PDVF.Horse.Type.${this.document.system.horseType}`) })}</p>`,
-      rejectClose: false
-    });
-    if (!ok) return;
-    const data = horseFromType(this.document.system.horseType);
-    await this.document.update({ system: { ...data, hpLoss: 0 } });
-  }
-
-  /** 1D3 traits de personnalité tirés sur la Table 10.5 (sans doublon). */
-  static async #onRollPersonality() {
-    const count = (await new Roll("1d3").evaluate()).total;
-    const list = [...this.document.system.personality];
-    const rolls = [];
-    for (let i = 0; i < count; i++) {
-      const r = (await new Roll("1d20").evaluate()).total;
-      rolls.push(r);
-      const id = PDVF.horsePersonality[r - 1];
-      if (id && !list.includes(id)) list.push(id);
-    }
-    await this.document.update({ "system.personality": list });
-    ui.notifications.info(F("PDVF.Horse.PersonalityRolled", { count, rolls: rolls.join(", ") }));
-  }
-
-  static async #onRemovePersonality(event, target) {
-    const list = [...this.document.system.personality];
-    list.splice(Number(target.dataset.index), 1);
-    await this.document.update({ "system.personality": list });
-  }
-
-  static async #onEditImage() {
-    if (!this.isEditable) return;
-    const FP = foundry.applications.apps.FilePicker.implementation ?? foundry.applications.apps.FilePicker;
-    return new FP({ type: "image", current: this.document.img, callback: (path) => this.document.update({ img: path }) }).browse();
-  }
-
-  static #onOpenOwner(event, target) { game.actors.get(target.dataset.id)?.sheet?.render(true); }
+async function onRoll(event, target) {
+  const key = target.dataset.key;
+  const rollable = this.document.getRollable(key);
+  if (!rollable) return;
+  let options = { modifier: 0 };
+  if (event.shiftKey) { options = await promptTestOptions(this.document, rollable, 0); if (!options) return; }
+  await rollAttribute(this.document, key, options);
 }
+
+async function onDamage(event, target) {
+  const which = target.dataset.which;
+  const formula = which === "charge" ? this.document.system.charge : this.document.system.damage;
+  await rollDamage(this.document, formula, L(which === "charge" ? "PDVF.Horse.ChargeDamage" : "PDVF.Horse.Damage"));
+}
+
+async function onExhaustion() { await rollHorseExhaustion(this.document); }
+
+function onStep(event, target) {
+  const input = target.closest(".pdvf-stepper")?.querySelector("input");
+  if (!input) return;
+  let value = (Number(input.value) || 0) + (Number(target.dataset.step) || 0);
+  if (input.min !== "") value = Math.max(Number(input.min), value);
+  input.value = value;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** Âge + ou − 1 an (l'année de naissance suit ; l'âge suit ensuite l'année de jeu). */
+async function onAge(event, target) {
+  const step = Number(target.dataset.step) || 0;
+  const year = Number(game.settings.get(SYSTEM_ID, "currentYear")) || 508;
+  const born = this.document.system.born ?? (year - 6);
+  await this.document.update({ "system.born": year - Math.max(0, year - born + step) });
+}
+
+/** Remet les valeurs du type choisi (Tables 10.2 à 10.4). */
+async function onApplyType() {
+  const ok = await foundry.applications.api.DialogV2.confirm({
+    window: { title: L("PDVF.Horse.ApplyType") },
+    classes: [SYSTEM_ID, "pdvf-dialog"],
+    content: `<p>${F("PDVF.Horse.ApplyTypeConfirm", { type: L(`PDVF.Horse.Type.${this.document.system.horseType}`) })}</p>`,
+    rejectClose: false
+  });
+  if (!ok) return;
+  const data = horseFromType(this.document.system.horseType);
+  await this.document.update({ system: { ...data, hpLoss: 0 } });
+}
+
+/** 1D3 traits de personnalité tirés sur la Table 10.5 (sans doublon). */
+async function onRollPersonality() {
+  const count = (await new Roll("1d3").evaluate()).total;
+  const list = [...this.document.system.personality];
+  const rolls = [];
+  for (let i = 0; i < count; i++) {
+    const r = (await new Roll("1d20").evaluate()).total;
+    rolls.push(r);
+    const id = PDVF.horsePersonality[r - 1];
+    if (id && !list.includes(id)) list.push(id);
+  }
+  await this.document.update({ "system.personality": list });
+  ui.notifications.info(F("PDVF.Horse.PersonalityRolled", { count, rolls: rolls.join(", ") }));
+}
+
+async function onRemovePersonality(event, target) {
+  const list = [...this.document.system.personality];
+  list.splice(Number(target.dataset.index), 1);
+  await this.document.update({ "system.personality": list });
+}
+
+async function onEditImage() {
+  if (!this.isEditable) return;
+  const FP = foundry.applications.apps.FilePicker.implementation ?? foundry.applications.apps.FilePicker;
+  return new FP({ type: "image", current: this.document.img, callback: (path) => this.document.update({ img: path }) }).browse();
+}
+
+function onOpenOwner(event, target) { game.actors.get(target.dataset.id)?.sheet?.render(true); }
+
+/** Fiche d'un cheval de monte (objet). */
+export class ChevalSheet extends horseSheet(ItemSheetV2) {}
+
+/** Fiche d'un ancien cheval-acteur (en attendant sa conversion). */
+export class LegacyChevalSheet extends horseSheet(ActorSheetV2) {}

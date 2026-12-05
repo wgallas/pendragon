@@ -3,7 +3,7 @@
     "Actor": {
       "chevalier": "Chevalier",
       "pnj": "PNJ",
-      "cheval": "Cheval",
+      "cheval": "Cheval (ancien acteur)",
       "domaine": "Domaine"
     },
     "Item": {
@@ -16,7 +16,8 @@
       "tournoi": "Tournoi",
       "festin": "Festin",
       "chasse": "Chasse",
-      "cour": "Cour"
+      "cour": "Cour",
+      "cheval": "Cheval"
     }
   },
   "PDVF": {
@@ -35,7 +36,8 @@
       "festin": "Fiche de festin",
       "chasse": "Fiche de chasse",
       "domaineLegacy": "Ancien objet domaine (converti)",
-      "cour": "Fiche de cour"
+      "cour": "Fiche de cour",
+      "chevalLegacy": "Fiche de cheval (ancien acteur)"
     },
     "Settings": {
       "currentYear": {
@@ -932,7 +934,7 @@
       "Stable": "Écurie",
       "MissingHorse": "Cheval introuvable (supprimé ?)",
       "RemoveHorse": "Retirer de l'écurie",
-      "DropHorseHint": "Glissez ici un cheval depuis l'onglet Acteurs pour l'ajouter à l'écurie."
+      "DropHorseHint": "Glissez ici un cheval (objet du monde, ou cheval de l'écurie d'un autre chevalier, qui le cède)."
     },
     "Compendium": {
       "Adversaries": "Pendragon — Adversaires",
@@ -1178,7 +1180,12 @@
         "dead": "S'effondre, mort"
       },
       "Imported": "importé",
-      "ImportedGlory": "{name} acquiert son premier cheval de ce type ({type}, importé) : +{glory} points de Gloire de session."
+      "ImportedGlory": "{name} acquiert son premier cheval de ce type ({type}, importé) : +{glory} points de Gloire de session.",
+      "NowItem": "Les chevaux de monte sont désormais des objets de l'écurie : créez-les depuis la fiche du chevalier (« Nouveau cheval »), ou comme objet du monde. Pour un cheval qui agit seul dans une scène, créez un PNJ (créature).",
+      "Folder": "Chevaux",
+      "LegacyFolder": "Chevaux (anciens acteurs)",
+      "Converted": "{n} cheval(aux) converti(s) en objets : ils sont dans l'écurie de leur chevalier (ou dans le dossier d'objets « Chevaux »). Les anciens acteurs sont rangés dans le dossier « {folder} » : supprimez-le après vérification.",
+      "RemoveConfirm": "Retirer {name} de l'écurie ? Le cheval est supprimé (mort, vendu, perdu)."
     },
     "Battle": {
       "Title": "Bataille",

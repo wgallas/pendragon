@@ -38,6 +38,12 @@ const OUTCOME_CLASS = {
   [OUTCOME.FAILURE]: "failure", [OUTCOME.FUMBLE]: "fumble"
 };
 
+/** Locuteur d'une carte : l'acteur ; pour un cheval (objet), son cavalier sous le nom du cheval. */
+export function speakerFor(doc) {
+  if (doc?.documentName === "Item") return doc.parent ? ChatMessage.getSpeaker({ actor: doc.parent, alias: doc.name }) : { alias: doc.name };
+  return ChatMessage.getSpeaker({ actor: doc });
+}
+
 /** Prépare l'affichage d'un participant pour la carte de chat. */
 function participantView(actor, rollable, modifier, result) {
   const mod = Number(modifier || 0);
@@ -61,7 +67,7 @@ function participantView(actor, rollable, modifier, result) {
 async function postCard(actor, view, rolls, flags = {}) {
   const content = await foundry.applications.handlebars.renderTemplate(CARD_TEMPLATE, view);
   const data = {
-    speaker: ChatMessage.getSpeaker({ actor }),
+    speaker: speakerFor(actor),
     content,
     rolls,
     sound: CONFIG.sounds.dice,
@@ -243,7 +249,7 @@ export async function rollPlain({ actor = null, name, label, value, modifier = 0
   };
   const content = await foundry.applications.handlebars.renderTemplate(CARD_TEMPLATE, view);
   const data = {
-    speaker: actor ? ChatMessage.getSpeaker({ actor }) : { alias: alias || name },
+    speaker: actor ? speakerFor(actor) : { alias: alias || name },
     content, rolls: [roll], sound: CONFIG.sounds.dice,
     flags: { [SYSTEM_ID]: { kind: "plain", outcome: result.outcome } }
   };
@@ -284,7 +290,7 @@ export async function rollDamage(actor, formula, label = "") {
     return ui.notifications.warn(F("PDVF.Notify.BadFormula", { formula }));
   }
   return roll.toMessage({
-    speaker: ChatMessage.getSpeaker({ actor }),
+    speaker: speakerFor(actor),
     flavor: label ? F("PDVF.Card.DamageOf", { label }) : L("PDVF.Card.Damage")
   });
 }

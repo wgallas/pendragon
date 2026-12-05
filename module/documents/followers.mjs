@@ -303,76 +303,172 @@ export function squireWizardDraft(npc, C) {
 /*  Écurie                                       */
 /* -------------------------------------------- */
 
-/** Rattache un cheval à l'écurie d'un chevalier (sans doublon). */
+/** Rôle par défaut d'un cheval selon son type. */
+export function defaultRole(system) {
+  const group = system?.typeGroup ?? PDVF.horseTypes[system?.horseType]?.group;
+  return group === "war" || group === "fae" ? "war" : group === "work" ? "pack" : "riding";
+}
+
+/** Chevaux de monte d'un chevalier : les objets « cheval » posés sur sa fiche. */
+export function horsesOf(knight) {
+  return (knight?.items?.filter?.(i => i.type === "cheval") ?? []).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+}
+
+/** Le cheval principal (objet de l'écurie ; ancien acteur gardé par son UUID tant qu'il n'est pas converti). */
+export function mainHorseOf(knight) {
+  const ref = knight?.system?.mainHorse;
+  if (!ref) return null;
+  const own = knight.items?.get?.(ref);
+  if (own) return own;
+  try { return globalThis.fromUuidSync?.(ref) ?? null; } catch (e) { return null; }
+}
+
+export function isMainHorse(knight, horse) {
+  const ref = knight?.system?.mainHorse;
+  return !!ref && (ref === horse.id || ref === horse.uuid);
+}
+
+/**
+ * Met un cheval dans l'écurie d'un chevalier : une copie de l'objet (ou de l'ancien acteur) devient un objet
+ * de sa fiche. Un cheval venu de l'écurie d'un autre chevalier dont on est propriétaire la quitte (il change de main).
+ */
 export async function addHorse(knight, horse, role = null) {
   if (knight?.type !== "chevalier" || horse?.type !== "cheval") return null;
-  const rows = foundry.utils.deepClone(knight._source.system.horses ?? []);
-  if (rows.some(r => r.uuid === horse.uuid)) return horse;
-  const group = horse.system.typeGroup;
-  rows.push({ uuid: horse.uuid, role: role ?? (group === "war" || group === "fae" ? "war" : group === "work" ? "pack" : "riding") });
-  const update = { "system.horses": rows };
+  if (horse.parent?.uuid === knight.uuid) return horse;
+  const src = horse.toObject();
+  const system = foundry.utils.deepClone(src.system);
+  system.role = role ?? (horse.documentName === "Item" && src.system.role ? src.system.role : defaultRole(horse.system));
+  const [created] = await knight.createEmbeddedDocuments("Item", [{ name: src.name, img: src.img, type: "cheval", system,
+    flags: horse.documentName === "Actor" ? { [SYSTEM_ID]: { fromActor: horse.uuid } } : {} }]);
+  if (!created) return null;
+  const update = {};
   // Premier cheval de guerre : cheval principal
-  if (!knight.system.mainHorse && horse.system.warTrained) update["system.mainHorse"] = horse.uuid;
+  if (!knight.system.mainHorse && created.system.warTrained) update["system.mainHorse"] = created.id;
   // Cheval importé (The Boy King, p. 153) : 20 points de Gloire au premier acquis de chaque type.
-  const type = PDVF.horseTypes[horse.system.horseType];
+  const type = PDVF.horseTypes[created.system.horseType];
   const awarded = knight.getFlag(SYSTEM_ID, "importedHorses") ?? [];
   let glory = 0;
-  if (type?.imported && !awarded.includes(horse.system.horseType)) {
+  if (type?.imported && !awarded.includes(created.system.horseType)) {
     glory = PDVF.importedHorseGlory;
     update["system.glory.session"] = (Number(knight.system.glory?.session) || 0) + glory;
-    update[`flags.${SYSTEM_ID}.importedHorses`] = [...awarded, horse.system.horseType];
+    update[`flags.${SYSTEM_ID}.importedHorses`] = [...awarded, created.system.horseType];
   }
-  await knight.update(update);
-  if (glory) ui.notifications.info(F("PDVF.Horse.ImportedGlory", { name: knight.name, glory, type: L(`PDVF.Horse.Type.${horse.system.horseType}`) }));
-  return horse;
+  if (Object.keys(update).length) await knight.update(update);
+  if (glory) ui.notifications.info(F("PDVF.Horse.ImportedGlory", { name: knight.name, glory, type: L(`PDVF.Horse.Type.${created.system.horseType}`) }));
+  // Cédé par un autre chevalier : il quitte son ancienne écurie.
+  const from = horse.documentName === "Item" ? horse.parent : null;
+  if (from?.type === "chevalier" && from.isOwner) await removeHorse(from, horse.id);
+  return created;
 }
 
-export async function removeHorse(knight, index) {
-  const rows = foundry.utils.deepClone(knight._source.system.horses ?? []);
-  const [gone] = rows.splice(index, 1);
-  const update = { "system.horses": rows };
-  if (gone && gone.uuid === knight.system.mainHorse) update["system.mainHorse"] = "";
-  return knight.update(update);
+/** Retire un cheval de l'écurie (mort, vendu, perdu, cédé). */
+export async function removeHorse(knight, id) {
+  const horse = knight.items.get(id);
+  if (!horse) return null;
+  if (isMainHorse(knight, horse)) await knight.update({ "system.mainHorse": "" });
+  return horse.delete();
 }
 
-/** Chevaux d'un chevalier, résolus. */
+/** Chevaux d'un chevalier (même forme qu'avant : « actor » est l'objet cheval). */
 export function resolveHorses(knight) {
-  return (knight.system.horses ?? []).map((h, index) => ({ index, uuid: h.uuid, role: h.role, actor: globalThis.fromUuidSync?.(h.uuid) ?? null }));
+  return horsesOf(knight).map((h, index) => ({ index, id: h.id, uuid: h.uuid, role: h.system.role || defaultRole(h.system), actor: h }));
 }
 
 /** Gloire passive annuelle des chevaux d'un chevalier. */
 export function knightHorseGlory(knight) {
-  const horses = resolveHorses(knight).map(h => h.actor).filter(a => a?.type === "cheval");
-  const main = horses.find(a => a.uuid === knight.system.mainHorse) ?? null;
+  const horses = horsesOf(knight);
+  const main = horses.find(h => isMainHorse(knight, h)) ?? null;
   return horsePassiveGlory(horses, main, knight.system.skills?.horsemanship?.value);
 }
 
-/** Crée un cheval d'un type donné et le rattache au chevalier. */
+/** Crée un cheval d'un type donné dans l'écurie du chevalier. */
 export async function createHorse(knight, { type, name, sex, color = "bay", role = null } = {}) {
-  if (!game.user.can("ACTOR_CREATE")) { ui.notifications.warn(L("PDVF.Npc.NoCreatePermission")); return null; }
   const year = Number(game.settings.get(SYSTEM_ID, "currentYear")) || 508;
   const system = horseFromType(type, { sex: sex ?? "gelding", color, born: year - 6 });
-  const horse = await Actor.implementation.create({
-    name: name || L(`PDVF.Horse.Type.${type}`),
-    type: "cheval",
-    folder: knight.folder?.id ?? null,
-    ownership: foundry.utils.deepClone(knight.ownership),
-    system
-  });
-  if (horse) await addHorse(knight, horse, role);
+  system.role = role ?? defaultRole({ horseType: type });
+  const [horse] = await knight.createEmbeddedDocuments("Item", [{ name: name || L(`PDVF.Horse.Type.${type}`), type: "cheval", system }]);
+  if (!horse) return null;
+  const update = {};
+  if (!knight.system.mainHorse && horse.system.warTrained) update["system.mainHorse"] = horse.id;
+  const t = PDVF.horseTypes[type];
+  const awarded = knight.getFlag(SYSTEM_ID, "importedHorses") ?? [];
+  if (t?.imported && !awarded.includes(type)) {
+    update["system.glory.session"] = (Number(knight.system.glory?.session) || 0) + PDVF.importedHorseGlory;
+    update[`flags.${SYSTEM_ID}.importedHorses`] = [...awarded, type];
+    ui.notifications.info(F("PDVF.Horse.ImportedGlory", { name: knight.name, glory: PDVF.importedHorseGlory, type: L(`PDVF.Horse.Type.${type}`) }));
+  }
+  if (Object.keys(update).length) await knight.update(update);
   return horse;
 }
 
 /** Les quatre chevaux de départ (Livre du joueur p. 54), si le chevalier n'a pas encore d'écurie. */
 export async function createStartingHorses(knight) {
-  if ((knight.system.horses ?? []).length) return [];
-  if (!game.user.can("ACTOR_CREATE")) { ui.notifications.warn(L("PDVF.Horse.NoStartingHorses")); return []; }
+  if (horsesOf(knight).length) return [];
   const out = [];
   for (const h of PDVF.startingHorses) {
     const name = F(`PDVF.Horse.StartingName.${h.role}`, { name: knight.name });
     out.push(await createHorse(knight, { type: h.type, name, sex: h.sex, role: h.role }));
   }
   return out.filter(Boolean);
+}
+
+/* -------------------------------------------- */
+/*  Conversion des anciens chevaux-acteurs       */
+/* -------------------------------------------- */
+
+/**
+ * Chevaux de monte : d'acteurs, ils deviennent des objets (par le MJ actif, une fois).
+ * - le cheval rattaché à un chevalier devient un objet de sa fiche (même rôle ; cheval principal repris) ;
+ * - un cheval sans cavalier devient un objet du monde (dossier « Chevaux ») ;
+ * - l'ancien acteur est gardé, marqué « converti » et rangé dans le dossier « Chevaux (anciens acteurs) »,
+ *   pour que le MJ le supprime après vérification.
+ */
+export async function migrateHorseActors() {
+  if (!game.user.isGM || game.users?.activeGM?.id !== game.user.id) return 0;
+  const legacy = game.actors.filter(a => a.type === "cheval" && !a.getFlag(SYSTEM_ID, "converted"));
+  const knights = game.actors.filter(a => a.type === "chevalier" && (a._source.system.horses ?? []).length && !a.getFlag(SYSTEM_ID, "horsesConverted"));
+  if (!legacy.length && !knights.length) return 0;
+  let count = 0;
+  const done = new Map();
+  for (const k of knights) {
+    const rows = k._source.system.horses ?? [];
+    const update = { [`flags.${SYSTEM_ID}.horsesConverted`]: true, [`flags.${SYSTEM_ID}.legacyHorses`]: foundry.utils.deepClone(rows), "system.horses": [] };
+    for (const r of rows) {
+      const a = globalThis.fromUuidSync?.(r.uuid);
+      if (a?.type !== "cheval") continue;
+      const src = a.toObject();
+      const system = { ...src.system, role: r.role || defaultRole(a.system) };
+      const [item] = await k.createEmbeddedDocuments("Item", [{ name: src.name, img: src.img, type: "cheval", system, flags: { [SYSTEM_ID]: { fromActor: a.uuid } } }]);
+      if (!item) continue;
+      count++;
+      done.set(a.uuid, item.uuid);
+      if (k.system.mainHorse === a.uuid) update["system.mainHorse"] = item.id;
+    }
+    if (update["system.mainHorse"] === undefined && k.system.mainHorse && !k.items.get(k.system.mainHorse)) update["system.mainHorse"] = "";
+    await k.update(update);
+  }
+  // Chevaux sans cavalier : objets du monde
+  const orphans = legacy.filter(a => !done.has(a.uuid));
+  let itemFolder = null;
+  if (orphans.length) {
+    itemFolder = game.folders.find(f => f.type === "Item" && f.name === L("PDVF.Horse.Folder"))
+      ?? await Folder.implementation.create({ name: L("PDVF.Horse.Folder"), type: "Item" });
+    for (const a of orphans) {
+      const src = a.toObject();
+      const item = await Item.implementation.create({ name: src.name, img: src.img, type: "cheval", folder: itemFolder?.id ?? null,
+        system: { ...src.system, role: defaultRole(a.system) }, flags: { [SYSTEM_ID]: { fromActor: a.uuid } } });
+      if (item) { done.set(a.uuid, item.uuid); count++; }
+    }
+  }
+  // Anciens acteurs : marqués et rangés à part
+  const oldFolder = game.folders.find(f => f.type === "Actor" && f.name === L("PDVF.Horse.LegacyFolder"))
+    ?? await Folder.implementation.create({ name: L("PDVF.Horse.LegacyFolder"), type: "Actor" });
+  for (const a of legacy) {
+    if (!done.has(a.uuid)) continue;
+    await a.update({ folder: oldFolder?.id ?? null, [`flags.${SYSTEM_ID}.converted`]: done.get(a.uuid) });
+  }
+  if (count) ui.notifications.info(F("PDVF.Horse.Converted", { n: count, folder: L("PDVF.Horse.LegacyFolder") }), { permanent: true });
+  return count;
 }
 
 /** Fenêtre « Nouveau cheval » : type, nom, sexe, robe. */

@@ -5,7 +5,7 @@ import { FamilyHistoryApp } from "../family/family-app.mjs";
 import { familyView } from "../family/view.mjs";
 import { getFamilyHistory } from "../family/apply.mjs";
 import { CreationWizard } from "../creation/wizard.mjs";
-import { addFollower, removeFollower, resolveFollowers, createSquire, addHorse, removeHorse, resolveHorses, knightHorseGlory, promptNewHorse } from "../documents/followers.mjs";
+import { addFollower, removeFollower, resolveFollowers, createSquire, addHorse, removeHorse, resolveHorses, knightHorseGlory, promptNewHorse, mainHorseOf, isMainHorse } from "../documents/followers.mjs";
 import { rollDamage } from "../dice/tests.mjs";
 import { formatDenarii } from "../rules/horses.mjs";
 import { openWinterWizard } from "../winter/wizard.mjs";
@@ -294,11 +294,10 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const roles = ["war", "riding", "squire", "pack"];
     context.horses = resolveHorses(actor).map(h => {
       const a = h.actor;
-      if (!a) return { index: h.index, missing: true, name: L("PDVF.Suite.MissingHorse") };
       const s = a.system;
       return {
-        index: h.index, uuid: a.uuid, name: a.name, img: a.img,
-        main: a.uuid === system.mainHorse,
+        index: h.index, id: a.id, uuid: a.uuid, name: a.name, img: a.img,
+        main: isMainHorse(actor, a),
         type: L(`PDVF.Horse.Type.${s.horseType}`), sex: L(`PDVF.Horse.Sex.${s.sex}`), color: L(`PDVF.Horse.Color.${s.color}`),
         age: s.age, hp: `${s.health.hp.value} / ${s.health.hp.max}`, armor: s.derived.armor, move: s.derived.move,
         charge: s.charge, warTrained: s.warTrained, weakened: s.weakened, exhausted: s.exhausted,
@@ -389,7 +388,7 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   #gearStats() {
     const system = this.document.system;
     let horseCharge = "";
-    try { horseCharge = system.mainHorse ? (globalThis.fromUuidSync?.(system.mainHorse)?.system?.charge ?? "") : ""; } catch (e) { horseCharge = ""; }
+    horseCharge = mainHorseOf(this.document)?.system?.charge ?? "";
     return {
       damageDice: system.derived.damageDice,
       brawl: system.derived.brawlDamage,
@@ -587,6 +586,12 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** Seuls les objets d'équipement se rangent sur la fiche (pas les batailles ni les rencontres). */
   async _onDropItem(event, item) {
+    // Un cheval : dans l'écurie (cédé par un autre chevalier, s'il en était le maître)
+    if (this.isEditable && item?.type === "cheval") {
+      const horse = await addHorse(this.document, item);
+      if (horse) { this.tabGroups.primary = "suite"; this.render(); }
+      return horse;
+    }
     if (!this.isEditable || !GEAR_TYPES.includes(item?.type)) return null;
     // Objet déjà sur la fiche : rien à créer
     if (item.parent?.uuid === this.document.uuid) return item;
@@ -742,6 +747,7 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       this.render();
       return actor;
     }
+    // Ancien cheval-acteur : il devient un objet de l'écurie.
     if (this.isEditable && actor?.type === "cheval") {
       await addHorse(this.document, actor);
       this.tabGroups.primary = "suite";
@@ -766,16 +772,25 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onRemoveHorse(event, target) {
-    await removeHorse(this.document, Number(target.dataset.index));
+    const horse = this.document.items.get(target.dataset.id);
+    if (!horse) return;
+    const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: L("PDVF.Suite.RemoveHorse") }, classes: [SYSTEM_ID, "pdvf-dialog"],
+      content: `<p>${game.i18n.format("PDVF.Horse.RemoveConfirm", { name: horse.name })}</p>`, rejectClose: false });
+    if (ok) await removeHorse(this.document, horse.id);
   }
 
   static async #onSetMainHorse(event, target) {
-    const uuid = target.dataset.uuid;
-    await this.document.update({ "system.mainHorse": this.document.system.mainHorse === uuid ? "" : uuid });
+    const id = target.dataset.id;
+    await this.document.update({ "system.mainHorse": isMainHorse(this.document, { id, uuid: "" }) ? "" : id });
+  }
+
+  static async #onHorseRole(event, target) {
+    const horse = this.document.items.get(target.dataset.id);
+    if (horse) await horse.update({ "system.role": target.value });
   }
 
   static async #onHorseCharge(event, target) {
-    const horse = globalThis.fromUuidSync?.(target.dataset.uuid);
+    const horse = this.document.items.get(target.dataset.id);
     if (horse) await rollDamage(this.document, horse.system.charge, game.i18n.format("PDVF.Horse.ChargeOf", { name: horse.name }));
   }
 
@@ -854,6 +869,17 @@ export class ChevalierSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     super._onRender?.(context, options);
     for (const el of this.element.querySelectorAll("input[data-court-threshold]")) {
       el.addEventListener("change", (ev) => { ev.stopPropagation(); Court.setThreshold(this.document, el.dataset.courtThreshold, el.value); });
+    }
+    // Un cheval de l'écurie se glisse sur la fiche d'un autre chevalier (il change de main)
+    for (const el of this.element.querySelectorAll(".pdvf-follower[data-item-id]")) {
+      el.addEventListener("dragstart", (ev) => {
+        const horse = this.document.items.get(el.dataset.itemId);
+        if (horse) ev.dataTransfer.setData("text/plain", JSON.stringify(horse.toDragData()));
+      });
+    }
+    // Rôle d'un cheval de l'écurie (porté par l'objet cheval)
+    for (const el of this.element.querySelectorAll("select[data-horse-role]")) {
+      el.addEventListener("change", (ev) => { ev.stopPropagation(); ChevalierSheet.#onHorseRole.call(this, ev, el); });
     }
   }
 

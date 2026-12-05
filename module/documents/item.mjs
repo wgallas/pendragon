@@ -43,6 +43,25 @@ export class PendragonItem extends Item {
     if (Object.keys(updates).length) this.updateSource(updates);
   }
 
+  /* -------------------------------------------- */
+  /*  Cheval de monte : caractéristiques testables   */
+  /* -------------------------------------------- */
+
+  /** Un cheval (objet) se teste comme l'ancien cheval-acteur : TAI, DEX, FOR, CON. */
+  getRollable(key) {
+    if (this.type !== "cheval" || !key) return null;
+    const [kind, id] = key.split(".");
+    if (kind !== "char" || !(id in (this.system.characteristics ?? {}))) return null;
+    return { key, kind: "characteristic", label: game.i18n.localize(`PDVF.Char.${id}.long`), value: this.system.characteristics[id].value, canXp: false };
+  }
+
+  listRollables() {
+    return this.type === "cheval" ? ["siz", "dex", "str", "con"].map(c => this.getRollable(`char.${c}`)).filter(Boolean) : [];
+  }
+
+  inspirationBonus() { return 0; }
+  async markExperience() {}
+
   /** Une rencontre qui change de genre change aussi d'icône, si elle avait encore l'icône par défaut. */
   async _preUpdate(changed, options, user) {
     if ((await super._preUpdate(changed, options, user)) === false) return false;

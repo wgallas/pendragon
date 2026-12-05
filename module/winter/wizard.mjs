@@ -509,7 +509,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
         case "horses": await E.rollHorses(actor, st); break;
         case "removeHorse": {
           const h = resolveHorses(actor).find(x => x.uuid === target.dataset.uuid);
-          if (h) await removeHorse(actor, h.index);
+          if (h) await removeHorse(actor, h.id);
           break;
         }
         case "training": {

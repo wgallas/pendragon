@@ -9,6 +9,7 @@ import { protection } from "../rules/equipment.mjs";
 import * as W from "../rules/wounds.mjs";
 import { coldRecovery } from "../rules/hazards.mjs";
 import { STATUS, hasStatus, setStatus } from "./status.mjs";
+import { mainHorseOf } from "../documents/followers.mjs";
 
 const L = (k) => game.i18n.localize(k);
 const F = (k, d) => game.i18n.format(k, d);
@@ -27,9 +28,7 @@ function npcSkill(actor, id) {
 
 /** Cheval monté : le cheval principal du chevalier. */
 export function mountOf(actor) {
-  const uuid = actor?.system?.mainHorse;
-  if (!uuid) return null;
-  try { return globalThis.fromUuidSync?.(uuid) ?? null; } catch (e) { return null; }
+  return actor?.type === "chevalier" ? mainHorseOf(actor) : null;
 }
 
 /**

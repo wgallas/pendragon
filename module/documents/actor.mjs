@@ -21,6 +21,11 @@ export class PendragonActor extends Actor {
   /** Valeurs par défaut d'un nouveau chevalier. */
   async _preCreate(data, options, user) {
     if ((await super._preCreate(data, options, user)) === false) return false;
+    // Les chevaux de monte sont des objets de l'écurie ; un cheval de scène est un PNJ (créature).
+    if (this.type === "cheval") {
+      if (user?.id === game.user?.id) ui.notifications.warn(game.i18n.localize("PDVF.Horse.NowItem"));
+      return false;
+    }
     const icons = actorIconUpdates({ type: this.type, img: this._source.img, tokenSrc: this._source.prototypeToken?.texture?.src, system: this._source.system });
     if (Object.keys(icons).length) this.updateSource(icons);
     if (this.type === "pnj") {
@@ -32,7 +37,7 @@ export class PendragonActor extends Actor {
       this.updateSource(updates);
       return;
     }
-    if (this.type === "cheval" || this.type === "domaine") {
+    if (this.type === "domaine") {
       this.updateSource({ "prototypeToken.actorLink": true });
       return;
     }

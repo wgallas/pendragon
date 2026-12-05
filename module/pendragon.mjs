@@ -8,7 +8,8 @@ import { ChevalierSheet } from "./sheets/chevalier-sheet.mjs";
 import { PnjData } from "./data/pnj.mjs";
 import { PnjSheet } from "./sheets/pnj-sheet.mjs";
 import { ChevalData } from "./data/cheval.mjs";
-import { ChevalSheet } from "./sheets/cheval-sheet.mjs";
+import { ChevalSheet, LegacyChevalSheet } from "./sheets/cheval-sheet.mjs";
+import { migrateHorseActors } from "./documents/followers.mjs";
 import * as followers from "./documents/followers.mjs";
 import { ensureAdversaries, ensureEncounters, ensureEquipment } from "./documents/compendium.mjs";
 import { ArmeData, ArmureData, BouclierData } from "./data/equipement.mjs";
@@ -77,6 +78,7 @@ Hooks.once("init", () => {
   CONFIG.Item.dataModels.tournoi = TournoiData;
   CONFIG.Item.dataModels.festin = FestinData;
   CONFIG.Item.dataModels.cour = CourData;
+  CONFIG.Item.dataModels.cheval = ChevalData;
   CONFIG.Item.dataModels.chasse = ChasseData;
   CONFIG.Item.dataModels.rencontre = RencontreData;
   CONFIG.Item.dataModels.arme = ArmeData;
@@ -237,7 +239,12 @@ Hooks.once("init", () => {
     makeDefault: true,
     label: "PDVF.SheetLabel.pnj"
   });
-  DSC.registerSheet(Actor, SYSTEM_ID, ChevalSheet, {
+  DSC.registerSheet(Actor, SYSTEM_ID, LegacyChevalSheet, {
+    types: ["cheval"],
+    makeDefault: true,
+    label: "PDVF.SheetLabel.chevalLegacy"
+  });
+  DSC.registerSheet(Item, SYSTEM_ID, ChevalSheet, {
     types: ["cheval"],
     makeDefault: true,
     label: "PDVF.SheetLabel.cheval"
@@ -307,13 +314,14 @@ Hooks.once("init", () => {
   ]);
 });
 
-// Un cheval ou un suivant modifié : les fiches de chevalier ouvertes se redessinent (écurie, suite, Gloire passive)
+// Un suivant modifié : les fiches de chevalier ouvertes se redessinent (suite, Gloire passive).
+// Les chevaux sont des objets de la fiche : elle se redessine d'elle-même.
 Hooks.on("updateActor", (actor) => {
-  if (!["cheval", "pnj"].includes(actor.type)) return;
+  if (actor.type !== "pnj") return;
   for (const app of foundry.applications.instances?.values?.() ?? []) {
     if (app instanceof ChevalierSheet && app.rendered) {
       const s = app.document.system;
-      if (s.horses?.some(h => h.uuid === actor.uuid) || s.followers?.some(f => f.uuid === actor.uuid)) app.render();
+      if (s.followers?.some(f => f.uuid === actor.uuid)) app.render();
     }
   }
 });
@@ -334,6 +342,7 @@ Hooks.once("ready", async () => {
   await ensureEquipment();
   await migrateDefaultIcons();
   await domains.migrateDomainItems();
+  await migrateHorseActors();
   await ensureBattlefield();
 });
 

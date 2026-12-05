@@ -21,6 +21,7 @@ export const ITEM_ICONS = {
   festin: `${T}/feast.svg`,
   chasse: `${T}/hunt.svg`,
   cour: `${T}/court.svg`,
+  cheval: `${T}/horse.svg`,
   rencontre: { opponent: `${T}/encounter.svg`, opportunity: `${T}/opportunity.svg` },
   arme: `${G}/sword.svg`,
   armure: `${G}/mail.svg`,

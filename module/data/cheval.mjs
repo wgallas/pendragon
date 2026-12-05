@@ -7,7 +7,8 @@ const int = (initial = 0, { min = undefined, nullable = false } = {}) =>
 
 /**
  * Cheval (Livre du joueur, chap. 10). Les valeurs de départ viennent du type (Tables 10.2 à 10.4)
- * et restent modifiables : chaque cheval est un individu.
+ * et restent modifiables : chaque cheval est un individu. Les chevaux de monte sont des objets posés sur la
+ * fiche de leur chevalier ; le type d'acteur « cheval » ne reste que pour les anciens mondes (conversion).
  */
 export class ChevalData extends foundry.abstract.TypeDataModel {
 
@@ -34,6 +35,8 @@ export class ChevalData extends foundry.abstract.TypeDataModel {
       exhausted: new fields.BooleanField({ initial: false }),
       hpLoss: int(0, { min: 0 }),
       price: int(0, { min: 0 }),
+      // Rôle dans l'écurie du chevalier (cheval de guerre, de selle, de l'écuyer, de bât)
+      role: new fields.StringField({ initial: "riding" }),
       notes: new fields.StringField({ initial: "" })
     };
   }

@@ -71,7 +71,7 @@
         {{#if isPilgrimage}}
         <div class="pdvf-winter-land" data-group="pilgrim-{{id}}">
           {{#if devotionLabel}}
-          <p>{{siteName}} · {{localize "PDVF.Solo.Devotion"}} : <strong>{{devotionLabel}}</strong>{{#if extra.banned}} · {{localize "PDVF.Solo.Banned"}} {{extra.banned}}{{/if}}</p>
+          <p>{{siteName}}{{#if motiveLabel}} ({{motiveLabel}}){{/if}} · {{localize "PDVF.Solo.Devotion"}} : <strong>{{devotionLabel}}</strong>{{#if extra.banned}} · {{localize "PDVF.Solo.Banned"}} {{extra.banned}}{{/if}}</p>
           {{#if chosenMiracles.length}}<ul class="pdvf-winter-list">{{#each chosenMiracles}}<li><i class="fa-solid fa-star"></i> {{this}}</li>{{/each}}</ul>{{/if}}
           {{#if miraclesLeft}}
           <div class="pdvf-wiz-inline wrap">
@@ -82,12 +82,34 @@
           </div>
           {{/if}}
           {{else}}
-          <div class="pdvf-wiz-grid2">
-            <label class="pdvf-field pdvf-span2"><span>{{localize "PDVF.Solo.Site"}}</span><select name="site">{{#each sites}}<option value="{{id}}">{{label}}</option>{{/each}}</select></label>
-            <label class="pdvf-field"><span>{{localize "PDVF.Solo.Mode"}}</span><select name="mode"><option value="paid">{{localize "PDVF.Solo.Paid"}}</option><option value="ascetic">{{localize "PDVF.Solo.Ascetic"}}</option></select></label>
-            <label class="pdvf-field"><span>{{localize "PDVF.Solo.Cost"}}</span><input type="number" name="pounds" value="1" min="0" step="0.5"></label>
+          <div class="pdvf-pilgrim" data-pilgrim>
+            <label class="pdvf-field"><span>{{localize "PDVF.Solo.MotiveLabel"}}</span>
+              <select name="motive">{{#each ../motives}}<option value="{{id}}">{{label}}</option>{{/each}}</select></label>
+            <p class="pdvf-hint">{{localize "PDVF.Solo.MotiveHint"}}</p>
+            <fieldset class="pdvf-pilgrim-sites"><legend>{{localize "PDVF.Solo.Site"}}</legend>
+              {{#each sites}}{{#if own}}
+              <label class="pdvf-pilgrim-site" data-motives="{{motives}}">
+                <input type="radio" name="site" value="{{id}}" data-cost="{{cost}}" {{#if first}}checked{{/if}}>
+                <span><strong>{{label}}</strong> <span class="pdvf-hint-inline">≈ {{cost}} £</span><br>
+                  <em>{{why}}</em><br><span class="pdvf-hint-inline">{{localize "PDVF.Solo.SiteChecks"}} : {{checks}}</span></span>
+              </label>
+              {{/if}}{{/each}}
+              <details><summary>{{localize "PDVF.Solo.OtherFaith"}}</summary>
+              {{#each sites}}{{#unless own}}
+              <label class="pdvf-pilgrim-site" data-motives="{{motives}}">
+                <input type="radio" name="site" value="{{id}}" data-cost="{{cost}}">
+                <span><strong>{{label}}</strong> <span class="pdvf-hint-inline">≈ {{cost}} £</span><br>
+                  <em>{{why}}</em><br><span class="pdvf-hint-inline">{{localize "PDVF.Solo.SiteChecks"}} : {{checks}}</span></span>
+              </label>
+              {{/unless}}{{/each}}
+              </details>
+            </fieldset>
+            <div class="pdvf-wiz-grid2">
+              <label class="pdvf-field"><span>{{localize "PDVF.Solo.Mode"}}</span><select name="mode"><option value="paid">{{localize "PDVF.Solo.Paid"}}</option><option value="ascetic">{{localize "PDVF.Solo.Ascetic"}}</option></select></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.Solo.Cost"}}</span><input type="number" name="pounds" value="{{#each sites}}{{#if first}}{{cost}}{{/if}}{{/each}}" min="0" step="0.5"></label>
+            </div>
+          <p class="pdvf-hint">{{localize "PDVF.Solo.PilgrimageHint"}} {{localize "PDVF.Solo.CostHint"}}</p>
           </div>
-          <p class="pdvf-hint">{{localize "PDVF.Solo.PilgrimageHint"}}</p>
           <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="pilgrimage" data-run="{{id}}"><i class="fa-solid fa-person-walking"></i> {{localize "PDVF.Solo.Go"}}</button>
           {{/if}}
         </div>
@@ -97,11 +119,18 @@
 
       <div class="pdvf-winter-land" data-group="solo-new">
         <p>{{#if runs.length}}{{localize "PDVF.Solo.Another"}}{{else}}{{localize "PDVF.Winter.SoloText"}}{{/if}}</p>
-        <div class="pdvf-wiz-inline wrap">
-          <select name="soloKind">{{#each kinds}}<option value="{{id}}" title="{{hint}}">{{label}}</option>{{/each}}</select>
-          <button type="button" class="pdvf-btn" data-action="run" data-op="soloStart"><i class="fa-solid fa-dice-d20"></i> {{localize "PDVF.Solo.Start"}}</button>
-        </div>
-        <ul class="pdvf-hint pdvf-solo-kinds">{{#each kinds}}<li><strong>{{label}}</strong> — {{hint}}</li>{{/each}}</ul>
+        {{#if conditions.lost}}<p class="pdvf-wiz-warning">{{localize "PDVF.Solo.Condition.lost"}}</p>{{/if}}
+        {{#if conditions.mad}}<p class="pdvf-wiz-warning">{{localize "PDVF.Solo.Condition.mad"}}</p>{{/if}}
+        <ul class="pdvf-solo-available">
+          {{#each available}}
+          <li class="{{#if gmOnly}}pdvf-gm-only{{/if}}">
+            <button type="button" class="pdvf-btn {{#unless gmOnly}}pdvf-btn-primary{{/unless}}" data-action="run" data-op="soloStart" data-kind="{{kind}}" data-assignment="{{assignment}}"><i class="fa-solid fa-dice-d20"></i> {{label}}</button>
+            <span class="pdvf-hint-inline">{{why}} — {{hint}}</span>
+          </li>
+          {{/each}}
+        </ul>
+        {{#if banned}}<p class="pdvf-hint">{{localize "PDVF.Solo.BannedUntil"}} {{banned}}.</p>{{/if}}
+        <p class="pdvf-hint">{{localize "PDVF.Solo.WhoDecides"}}</p>
       </div>
       {{#if extraTraining}}<p class="pdvf-wiz-note">{{localize "PDVF.Solo.Line.DoubleTraining"}}</p>{{/if}}
     {{/with}}

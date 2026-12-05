@@ -302,6 +302,17 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender?.(context, options);
     this.#refreshTraining();
+    // Pèlerinage : le motif met en avant les lieux qui y répondent ; le lieu choisi propose son coût.
+    for (const box of this.element.querySelectorAll("[data-pilgrim]")) {
+      const motive = box.querySelector('[name="motive"]');
+      const mark = () => box.querySelectorAll("[data-motives]").forEach(el => el.classList.toggle("suggested", !!motive?.value && el.dataset.motives.split(" ").includes(motive.value)));
+      motive?.addEventListener("change", mark);
+      mark();
+      for (const r of box.querySelectorAll('input[name="site"]')) r.addEventListener("change", () => {
+        const cost = box.querySelector('[name="pounds"]');
+        if (cost) cost.value = r.dataset.cost;
+      });
+    }
     // Réponses aux questions du récit : gardées dans l'état de l'hiver à chaque modification.
     for (const el of this.element.querySelectorAll("textarea[data-answer]")) {
       el.addEventListener("change", async () => {
@@ -333,7 +344,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.actor.isOwner) return;
     const op = target.dataset.op;
     const group = target.closest("[data-group]") ?? this.element;
-    const val = (name) => group.querySelector(`[name="${name}"]`)?.value ?? "";
+    const val = (name) => (group.querySelector(`input[type="radio"][name="${name}"]:checked`) ?? group.querySelector(`[name="${name}"]:not([type="radio"])`))?.value ?? "";
     const actor = this.actor;
     const st = this.wstate;
     target.disabled = true;
@@ -355,7 +366,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           await E.payUpkeep(actor, st, { spend: Number(String(val("spend")).replace(",", ".")), income: Number(String(val("income")).replace(",", ".")) || 0, pay, payCalc });
           break;
         }
-        case "soloStart": await Solo.startSolo(actor, st, val("soloKind") || target.dataset.kind); break;
+        case "soloStart": await Solo.startSolo(actor, st, target.dataset.kind || val("soloKind"), { assignment: target.dataset.assignment || null }); break;
         case "soloRemove": await Solo.removeRun(actor, st, target.dataset.run); break;
         case "soloTest": {
           const picks = {};
@@ -367,7 +378,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
         case "soloPrize": await Solo.tournamentPrize(actor, st, target.dataset.run, target.dataset.act); break;
         case "soloSpoils": await Solo.revoltSpoils(actor, st, target.dataset.run, target.dataset.act, Number(val("spoils")) || 0); break;
         case "lostSeason": await Solo.lostSeason(actor, st, target.dataset.run); break;
-        case "pilgrimage": await Solo.pilgrimage(actor, st, target.dataset.run, { site: val("site"), mode: val("mode"), pounds: val("pounds") }); break;
+        case "pilgrimage": await Solo.pilgrimage(actor, st, target.dataset.run, { site: val("site"), mode: val("mode"), pounds: val("pounds"), motive: val("motive") }); break;
         case "miracle": await Solo.miracle(actor, st, target.dataset.run, val("miracle"), { char: val("char") }); break;
         case "industry": {
           const works = [...group.querySelectorAll("input[data-work]:checked")].map(el => el.dataset.work);

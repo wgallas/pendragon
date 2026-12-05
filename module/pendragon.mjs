@@ -347,6 +347,12 @@ Hooks.on("getSceneControlButtons", (controls) => addNewDayControl(controls));
 Hooks.on("renderActorDirectory", (app, html) => addNewDayDirectoryButton(app, html));
 Hooks.on("renderActorDirectory", (app, html) => winterGm.addWinterDirectoryButton(app, html));
 Hooks.on("updateActor", (actor, changes) => winterGm.refreshPanel(actor, changes));
+// Scénarios attribués par le MJ, états « perdu » ou « fou » : l'assistant d'hiver ouvert se redessine.
+Hooks.on("updateActor", (actor, changes) => {
+  const f = changes?.flags?.[SYSTEM_ID];
+  if (actor.type !== "chevalier" || !(f?.soloAssigned || f?.soloConditions || f?.["-=soloAssigned"] !== undefined)) return;
+  for (const app of foundry.applications.instances?.values?.() ?? []) if (app instanceof WinterWizard && app.actor === actor && app.rendered) app.render();
+});
 
 // Combattants montés (sergents, chevaliers montés) : leurs nouveaux jetons sont posés « À cheval »,
 // pour que l'avantage de hauteur joue dès le premier échange (aussi pour « Placer les ennemis »).

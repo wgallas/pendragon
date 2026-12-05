@@ -8,20 +8,32 @@
   <div class="pdvf-battle-body">
     {{#if active}}
     <table class="pdvf-table">
-      <thead><tr><th>{{localize "PDVF.Battle.Knight"}}</th><th>{{localize "PDVF.Winter.Player"}}</th><th>{{localize "PDVF.Winter.StepLabel"}}</th><th></th></tr></thead>
+      <thead><tr><th>{{localize "PDVF.Battle.Knight"}}</th><th>{{localize "PDVF.Winter.Player"}}</th><th>{{localize "PDVF.Winter.StepLabel"}}</th><th>{{localize "PDVF.Solo.PanelCol"}}</th><th></th></tr></thead>
       <tbody>
       {{#each knights}}
         <tr>
           <td><img src="{{img}}" alt="" class="pdvf-mini-portrait"> {{name}}</td>
           <td>{{owners}}</td>
           <td>{{#if finished}}<span class="pdvf-tag"><i class="fa-solid fa-check"></i> {{localize "PDVF.Winter.Done"}}</span>{{else}}{{stepNumber}}. {{stepLabel}}{{/if}}</td>
+          <td class="pdvf-panel-solo">
+            {{#each assigned}}<span class="pdvf-tag {{#if played}}pdvf-tag-done{{/if}}">{{label}}{{#unless played}} <button type="button" class="pdvf-icon-btn" data-action="unassignSolo" data-id="{{../id}}" data-assignment="{{id}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}">×</button>{{/unless}}</span> {{/each}}
+            <span class="pdvf-wiz-inline">
+              <select data-solo-kind aria-label="{{localize 'PDVF.Solo.PanelCol'}}">{{#each @root.soloKinds}}<option value="{{id}}">{{label}}</option>{{/each}}</select>
+              <button type="button" class="pdvf-btn pdvf-mini" data-action="assignSolo" data-id="{{id}}">{{localize "PDVF.Solo.Assign"}}</button>
+            </span>
+            <span class="pdvf-wiz-inline">
+              <button type="button" class="pdvf-btn pdvf-mini {{#if lost}}pdvf-btn-primary{{/if}}" data-action="toggleCondition" data-id="{{id}}" data-condition="lost" aria-pressed="{{lost}}">{{localize "PDVF.Solo.CondLost"}}</button>
+              <button type="button" class="pdvf-btn pdvf-mini {{#if mad}}pdvf-btn-primary{{/if}}" data-action="toggleCondition" data-id="{{id}}" data-condition="mad" aria-pressed="{{mad}}">{{localize "PDVF.Solo.CondMad"}}</button>
+            </span>
+          </td>
           <td><button type="button" class="pdvf-btn pdvf-mini" data-action="open" data-id="{{id}}">{{localize "PDVF.Winter.OpenWizard"}}</button></td>
         </tr>
       {{else}}
-        <tr><td colspan="4" class="pdvf-hint">{{localize "PDVF.Winter.NoKnights"}}</td></tr>
+        <tr><td colspan="5" class="pdvf-hint">{{localize "PDVF.Winter.NoKnights"}}</td></tr>
       {{/each}}
       </tbody>
     </table>
+    <p class="pdvf-hint">{{localize "PDVF.Solo.PanelHint"}}</p>
     <div class="pdvf-step-actions">
       <button type="button" class="pdvf-btn" data-action="remind"><i class="fa-solid fa-bell"></i> {{localize "PDVF.Winter.Remind"}}</button>
       <span class="pdvf-hint-inline">{{localize "PDVF.Winter.CloseHint"}}</span>

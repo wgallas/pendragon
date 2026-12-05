@@ -167,33 +167,47 @@ export const MADNESS = [
 /** Pèlerinage : sites (Tables 13.7 et 13.8) et cases cochées ; « literacy » seulement si la compétence dépasse 0. */
 export const PILGRIMAGE = {
   christian: [
-    { id: "amesbury", name: "Abbaye d'Amesbury (Salisbury)", check: ["trait.spiritual.left", "trait.forgiving.left", "skill.literacy", "skill.religion"] },
-    { id: "glastonbury", name: "Abbaye de Glastonbury (Summerland)", check: ["trait.spiritual.left", "skill.singing", "skill.religion"] },
-    { id: "bardsey", name: "Abbaye Sainte-Marie, île de Bardsey (Estregales)", check: ["trait.spiritual.left", "trait.forgiving.left", "skill.religion"] },
-    { id: "salisbury", name: "Cathédrale de Sarum (Salisbury)", check: ["trait.spiritual.left", "trait.modest.left", "skill.religion"] },
-    { id: "stephen", name: "Cathédrale Saint-Étienne, Londinium", check: ["trait.spiritual.left", "trait.merciful.left", "skill.courtesy", "skill.religion"] },
-    { id: "paul", name: "Cathédrale Saint-Paul, Londinium", check: ["trait.spiritual.left", "trait.modest.left", "skill.courtesy", "skill.religion"] },
-    { id: "canterbury", name: "Église de Canterbury (Kent)", check: ["trait.spiritual.left", "trait.modest.left", "skill.religion"] },
-    { id: "alban", name: "Église Saint-Alban (Hartland)", check: ["trait.spiritual.left", "trait.merciful.left", "skill.orate", "skill.religion"] },
-    { id: "julius", name: "Églises Saint-Jules et Saint-Aaron, Carlion", check: ["trait.chaste.left", "trait.spiritual.left", "skill.orate", "skill.religion"] },
-    { id: "illtud", name: "Grande église Saint-Illtud (Escavalon)", check: ["trait.spiritual.left", "skill.literacy", "skill.religion"] },
-    { id: "winifred", name: "Puits de Sainte-Winifred (Cambrie)", check: ["trait.chaste.left", "trait.spiritual.left", "skill.singing", "skill.religion"] },
-    { id: "menevia", name: "Monastère de Menevia (Estregales)", check: ["trait.spiritual.left", "trait.temperate.left", "skill.religion"] }
+    { id: "amesbury", km: 13, name: "Abbaye d'Amesbury (Salisbury)", check: ["trait.spiritual.left", "trait.forgiving.left", "skill.literacy", "skill.religion"] },
+    { id: "glastonbury", km: 70, name: "Abbaye de Glastonbury (Summerland)", check: ["trait.spiritual.left", "skill.singing", "skill.religion"] },
+    { id: "bardsey", km: 330, name: "Abbaye Sainte-Marie, île de Bardsey (Estregales)", check: ["trait.spiritual.left", "trait.forgiving.left", "skill.religion"] },
+    { id: "salisbury", km: 0, name: "Cathédrale de Sarum (Salisbury)", check: ["trait.spiritual.left", "trait.modest.left", "skill.religion"] },
+    { id: "stephen", km: 135, name: "Cathédrale Saint-Étienne, Londinium", check: ["trait.spiritual.left", "trait.merciful.left", "skill.courtesy", "skill.religion"] },
+    { id: "paul", km: 135, name: "Cathédrale Saint-Paul, Londinium", check: ["trait.spiritual.left", "trait.modest.left", "skill.courtesy", "skill.religion"] },
+    { id: "canterbury", km: 220, name: "Église de Canterbury (Kent)", check: ["trait.spiritual.left", "trait.modest.left", "skill.religion"] },
+    { id: "alban", km: 150, name: "Église Saint-Alban (Hartland)", check: ["trait.spiritual.left", "trait.merciful.left", "skill.orate", "skill.religion"] },
+    { id: "julius", km: 130, name: "Églises Saint-Jules et Saint-Aaron, Carlion", check: ["trait.chaste.left", "trait.spiritual.left", "skill.orate", "skill.religion"] },
+    { id: "illtud", km: 150, name: "Grande église Saint-Illtud (Escavalon)", check: ["trait.spiritual.left", "skill.literacy", "skill.religion"] },
+    { id: "winifred", km: 260, name: "Puits de Sainte-Winifred (Cambrie)", check: ["trait.chaste.left", "trait.spiritual.left", "skill.singing", "skill.religion"] },
+    { id: "menevia", km: 270, name: "Monastère de Menevia (Estregales)", check: ["trait.spiritual.left", "trait.temperate.left", "skill.religion"] }
   ],
   pagan: [
-    { id: "cerne", name: "Le Géant de Cerne Abbas (Dorsette)", check: ["trait.spiritual.left", "trait.chaste.right", "skill.religion"] },
-    { id: "dulverton", name: "Avant-poste du Bois sacré, Dulverton (Cornouailles)", check: ["trait.spiritual.left", "skill.literacy", "skill.religion"] },
-    { id: "nottingham", name: "Bois sacré de la Source, Nottingham", check: ["trait.spiritual.left", "skill.literacy", "skill.religion"] },
-    { id: "stonehenge", name: "Stonehenge (Salisbury)", check: ["trait.spiritual.left", "trait.modest.right", "skill.religion"] },
-    { id: "hurlers", name: "Cercle des Hurlers (Cornouailles)", check: ["trait.spiritual.left", "skill.religion", "skill.singing"] },
-    { id: "rollright", name: "Pierres des Hommes du Roi (Tribuit)", check: ["trait.spiritual.left", "skill.singing", "skill.folklore", "skill.religion"] },
-    { id: "uffington", name: "Chevaux blancs d'Uffington (Gentian)", check: ["trait.spiritual.left", "trait.energetic.left", "skill.religion"] },
-    { id: "govannon", name: "Forge de Govannon (Gentian)", check: ["trait.spiritual.left", "trait.modest.right", "skill.religion"] },
-    { id: "oakfort", name: "Fort du Chêne, Sarum", check: ["trait.spiritual.left", "skill.stewardship", "skill.religion"] },
-    { id: "sulis", name: "Eaux de Sulis, Bath", check: ["trait.spiritual.left", "trait.honest.left", "skill.courtesy", "skill.religion"] },
-    { id: "mariner", name: "Monastère du Marin (Glevum)", check: ["trait.spiritual.left", "trait.generous.left", "skill.courtesy", "skill.religion"] },
-    { id: "hantonne", name: "Passages de Hantonne (île de Wight)", check: ["trait.spiritual.left", "trait.energetic.left", "skill.folklore", "skill.religion"] }
+    { id: "cerne", km: 55, name: "Le Géant de Cerne Abbas (Dorsette)", check: ["trait.spiritual.left", "trait.chaste.right", "skill.religion"] },
+    { id: "dulverton", km: 130, name: "Avant-poste du Bois sacré, Dulverton (Cornouailles)", check: ["trait.spiritual.left", "skill.literacy", "skill.religion"] },
+    { id: "nottingham", km: 230, name: "Bois sacré de la Source, Nottingham", check: ["trait.spiritual.left", "skill.literacy", "skill.religion"] },
+    { id: "stonehenge", km: 13, name: "Stonehenge (Salisbury)", check: ["trait.spiritual.left", "trait.modest.right", "skill.religion"] },
+    { id: "hurlers", km: 230, name: "Cercle des Hurlers (Cornouailles)", check: ["trait.spiritual.left", "skill.religion", "skill.singing"] },
+    { id: "rollright", km: 130, name: "Pierres des Hommes du Roi (Tribuit)", check: ["trait.spiritual.left", "skill.singing", "skill.folklore", "skill.religion"] },
+    { id: "uffington", km: 80, name: "Chevaux blancs d'Uffington (Gentian)", check: ["trait.spiritual.left", "trait.energetic.left", "skill.religion"] },
+    { id: "govannon", km: 80, name: "Forge de Govannon (Gentian)", check: ["trait.spiritual.left", "trait.modest.right", "skill.religion"] },
+    { id: "oakfort", km: 0, name: "Fort du Chêne, Sarum", check: ["trait.spiritual.left", "skill.stewardship", "skill.religion"] },
+    { id: "sulis", km: 60, name: "Eaux de Sulis, Bath", check: ["trait.spiritual.left", "trait.honest.left", "skill.courtesy", "skill.religion"] },
+    { id: "mariner", km: 110, name: "Monastère du Marin (Glevum)", check: ["trait.spiritual.left", "trait.generous.left", "skill.courtesy", "skill.religion"] },
+    { id: "hantonne", km: 60, name: "Passages de Hantonne (île de Wight)", check: ["trait.spiritual.left", "trait.energetic.left", "skill.folklore", "skill.religion"] }
   ],
+  /**
+   * Motifs d'un pèlerinage (variante du système : aide au choix du joueur) et lieux qui y répondent le mieux.
+   * Les distances (`km`) sont comptées depuis Sarum, à vol d'oiseau, pour estimer le coût d'un voyage noble.
+   */
+  motives: {
+    vow: [],
+    healing: ["winifred", "glastonbury", "sulis", "mariner"],
+    penance: ["bardsey", "canterbury", "menevia", "alban"],
+    child: ["winifred", "cerne"],
+    thanks: ["salisbury", "amesbury", "paul", "oakfort", "stonehenge"],
+    mourning: ["amesbury", "glastonbury", "bardsey", "rollright"],
+    sign: ["stonehenge", "nottingham", "dulverton", "hurlers"],
+    learning: ["illtud", "dulverton", "nottingham"]
+  },
   /** Coût d'un pèlerinage noble : 1 £ par 80 km aller-retour. Ascète : Modeste et Dévotion cochés, jet de vieillissement. */
   poundsPer80km: 1,
   ascetic: ["trait.modest.left", "passion:devotion"],
@@ -208,6 +222,19 @@ export const MIRACLE_DICE = { healRate: "1D3", hp: "1D3+3", char: "1D2" };
 
 /** Choix d'activité de l'étape 1. */
 export const SOLO_KINDS = ["standard", "royalCity", "lordVisit", "lost", "madness", "pilgrimage"];
+
+/**
+ * Qui décide d'un scénario (Livre du joueur, chap. 13) : seul le pèlerinage est choisi par le joueur ;
+ * les autres sont attribués par le MJ (années manquées, escorte du suzerain, rang) ou découlent de l'état
+ * du chevalier (perdu dans les bois, fou), qui se reporte d'un hiver à l'autre.
+ */
+export const PLAYER_KINDS = ["pilgrimage"];
+export const ASSIGN_REASONS = { standard: "absent", royalCity: "escort", lordVisit: "escort", lost: "lost", madness: "mad", pilgrimage: "gm" };
+
+/** Coût estimé d'un pèlerinage noble (£) : 1 £ par 80 km aller-retour, 1 £ au moins. */
+export function pilgrimageCost(km, per80 = 1) {
+  return Math.max(1, Math.ceil((2 * Math.max(0, Number(km) || 0)) / 80) * per80);
+}
 
 /* -------------------------------------------- */
 /*  Règles                                       */

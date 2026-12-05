@@ -7,6 +7,8 @@ import { onChronicleSocket } from "./chronicle.mjs";
 import * as E from "./engine.mjs";
 import { openWinterWizard, WinterWizard } from "./wizard.mjs";
 import { expireAppBonus } from "./money.mjs";
+import * as Solo from "./solo.mjs";
+import { SOLO_KINDS } from "./solo-tables.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -23,12 +25,15 @@ export class WinterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "pdvf-winter-panel",
     classes: [SYSTEM_ID, "pdvf-sheet", "pdvf-winter-panel"],
     window: { title: "PDVF.Winter.PanelTitle", resizable: true, icon: "fa-solid fa-snowflake" },
-    position: { width: 760, height: 560 },
+    position: { width: 980, height: 600 },
     actions: {
       start: WinterPanel.#onStart,
       remind: WinterPanel.#onRemind,
       closeWinter: WinterPanel.#onCloseWinter,
-      open: WinterPanel.#onOpen
+      open: WinterPanel.#onOpen,
+      assignSolo: WinterPanel.#onAssignSolo,
+      unassignSolo: WinterPanel.#onUnassignSolo,
+      toggleCondition: WinterPanel.#onToggleCondition
     }
   };
 
@@ -41,11 +46,15 @@ export class WinterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     const knights = playerKnights().map(a => {
       const st = year ? E.getState(a, year) : null;
       const owners = game.users.filter(u => !u.isGM && a.testUserPermission(u, "OWNER")).map(u => u.name).join(", ") || L("PDVF.Winter.GmOnly");
+      const cond = Solo.conditionsOf(a);
       return { id: a.id, uuid: a.uuid, name: a.name, img: a.img, owners,
-        stepLabel: st ? L(`PDVF.Winter.Step.${E.STEPS[st.step]}`) : "", stepNumber: st ? st.step + 1 : 0, finished: !!st?.finished };
+        stepLabel: st ? L(`PDVF.Winter.Step.${E.STEPS[st.step]}`) : "", stepNumber: st ? st.step + 1 : 0, finished: !!st?.finished,
+        lost: cond.lost, mad: cond.mad,
+        assigned: year ? Solo.assignedOf(a, year).map(x => ({ id: x.id, label: L(`PDVF.Solo.Kind.${x.kind}`), played: !!x.run })) : [] };
     });
     return Object.assign(context, {
-      year, current, active: !!year, knights, total: knights.length, finishedCount: knights.filter(k => k.finished).length
+      year, current, active: !!year, knights, total: knights.length, finishedCount: knights.filter(k => k.finished).length,
+      soloKinds: SOLO_KINDS.filter(k => k !== "pilgrimage").map(id => ({ id, label: L(`PDVF.Solo.Kind.${id}`) }))
     });
   }
 
@@ -61,6 +70,33 @@ export class WinterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onCloseWinter() {
     await closeWinter();
+    this.render();
+  }
+
+  /** Attribue un scénario en solo au chevalier de la ligne (année manquée, escorte, rang…). */
+  static async #onAssignSolo(event, target) {
+    const a = game.actors.get(target.dataset.id);
+    const kind = target.closest("tr")?.querySelector("[data-solo-kind]")?.value;
+    const year = E.winterYear();
+    if (!a || !kind || !year) return;
+    await Solo.assignSolo(a, year, kind);
+    this.render();
+  }
+
+  static async #onUnassignSolo(event, target) {
+    const a = game.actors.get(target.dataset.id);
+    const year = E.winterYear();
+    if (!a || !year) return;
+    await Solo.unassignSolo(a, year, target.dataset.assignment);
+    this.render();
+  }
+
+  /** Perdu dans les bois, fou : états durables, qui imposent leur scénario à chaque hiver. */
+  static async #onToggleCondition(event, target) {
+    const a = game.actors.get(target.dataset.id);
+    if (!a) return;
+    const key = target.dataset.condition;
+    await Solo.setCondition(a, key, !Solo.conditionsOf(a)[key]);
     this.render();
   }
 

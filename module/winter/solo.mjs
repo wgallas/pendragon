@@ -23,6 +23,72 @@ export function soloState(state) {
 }
 
 /* -------------------------------------------- */
+/*  Qui décide du scénario                       */
+/* -------------------------------------------- */
+
+/** États durables du chevalier : perdu dans les bois, fou (ils se reportent d'un hiver à l'autre). */
+export function conditionsOf(actor) {
+  const c = actor.getFlag?.(SYSTEM_ID, "soloConditions") ?? {};
+  return { lost: !!c.lost, mad: !!c.mad };
+}
+
+export async function setCondition(actor, key, value) {
+  const c = conditionsOf(actor);
+  if (c[key] === !!value) return;
+  c[key] = !!value;
+  await actor.setFlag(SYSTEM_ID, "soloConditions", c);
+}
+
+/** Année jusqu'à laquelle le chevalier ne peut plus partir en pèlerinage (échec critique de Dévotion). */
+export function pilgrimageBan(actor, year) {
+  const until = Number(actor.getFlag?.(SYSTEM_ID, "pilgrimageBan")) || 0;
+  return until > year ? until : 0;
+}
+
+/**
+ * Scénarios attribués par le MJ pour un hiver. Gardés à part de l'état de l'hiver (drapeau `soloAssigned`),
+ * pour que l'assistant ouvert chez le joueur ne les écrase pas.
+ */
+export function assignedOf(actor, year) {
+  const f = actor.getFlag?.(SYSTEM_ID, "soloAssigned");
+  return f?.year === year ? foundry.utils.deepClone(f.list ?? []) : [];
+}
+
+async function saveAssigned(actor, year, list) {
+  await actor.setFlag(SYSTEM_ID, "soloAssigned", { year, list });
+}
+
+/**
+ * Scénarios que ce chevalier peut commencer cet hiver : ceux que le MJ lui a attribués, ceux qu'impose son état
+ * (perdu, fou), et le pèlerinage, au choix du joueur. Le MJ peut tout lancer.
+ */
+export function availableSolos(actor, state, { gm = game.user?.isGM } = {}) {
+  const solo = soloState(state);
+  const out = [];
+  for (const a of assignedOf(actor, state.year)) if (!a.run) out.push({ kind: a.kind, source: "assigned", assignment: a.id, reason: a.reason });
+  const c = conditionsOf(actor);
+  const started = (k) => solo.runs.some(r => r.kind === k);
+  if (c.lost && !started("lost") && !out.some(x => x.kind === "lost")) out.push({ kind: "lost", source: "condition", reason: "lost" });
+  if (c.mad && !started("madness") && !out.some(x => x.kind === "madness")) out.push({ kind: "madness", source: "condition", reason: "mad" });
+  if (!pilgrimageBan(actor, state.year)) out.push({ kind: "pilgrimage", source: "player", reason: "choice" });
+  if (gm) for (const k of S.SOLO_KINDS) if (!out.some(x => x.kind === k)) out.push({ kind: k, source: "gm", reason: "gm" });
+  return out;
+}
+
+/** Côté MJ : attribue un scénario à un chevalier pour un hiver. */
+export async function assignSolo(actor, year, kind, reason = null) {
+  if (!S.SOLO_KINDS.includes(kind)) return;
+  const list = assignedOf(actor, year);
+  list.push({ id: foundry.utils.randomID(), kind, reason: reason ?? S.ASSIGN_REASONS[kind] ?? "gm", run: null });
+  await saveAssigned(actor, year, list);
+}
+
+/** Côté MJ : retire une attribution qui n'a pas encore été jouée. */
+export async function unassignSolo(actor, year, id) {
+  await saveAssigned(actor, year, assignedOf(actor, year).filter(a => a.id !== id || a.run));
+}
+
+/* -------------------------------------------- */
 /*  Outils                                       */
 /* -------------------------------------------- */
 
@@ -153,11 +219,21 @@ async function standardActivity(row, rolls, depth = 0) {
 /*  Démarrer un scénario                         */
 /* -------------------------------------------- */
 
-export async function startSolo(actor, state, kind) {
+export async function startSolo(actor, state, kind, { assignment = null } = {}) {
   const solo = soloState(state);
   if (!S.SOLO_KINDS.includes(kind)) return state;
+  const avail = availableSolos(actor, state).filter(x => x.kind === kind);
+  const pick = avail.find(x => x.assignment && x.assignment === assignment) ?? avail.find(x => x.source === "assigned") ?? avail[0];
+  if (!pick) { ui.notifications.warn(L("PDVF.Solo.NotAssigned")); return state; }
   const rolls = [];
-  const run = { id: foundry.utils.randomID(), kind, activities: [], lines: [], done: false, extra: {} };
+  const run = { id: foundry.utils.randomID(), kind, activities: [], lines: [], done: false, extra: {}, reason: pick.reason, assignment: pick.assignment ?? null };
+  if (pick.assignment) {
+    const list = assignedOf(actor, state.year);
+    const a = list.find(x => x.id === pick.assignment);
+    if (a) { a.run = run.id; await saveAssigned(actor, state.year, list); }
+  }
+  if (kind === "lost") await setCondition(actor, "lost", true);
+  if (kind === "madness") await setCondition(actor, "mad", true);
   const lines = [];
   if (kind === "standard") {
     // Table 13.1 avec de vrais dés (17–20 : relances qui ignorent les résultats de 17 ou plus).
@@ -206,6 +282,9 @@ export async function removeRun(actor, state, runId) {
   const run = solo.runs.find(r => r.id === runId);
   if (!run || run.activities.some(a => a.tested) || run.extra?.seasons?.length || run.extra?.paid !== null && run.extra?.paid !== undefined) return state;
   solo.runs = solo.runs.filter(r => r.id !== runId);
+  const list = assignedOf(actor, state.year);
+  const a = list.find(x => x.run === runId);
+  if (a) { a.run = null; await saveAssigned(actor, state.year, list); }
   return state;
 }
 
@@ -388,6 +467,8 @@ export async function lostSeason(actor, state, runId) {
   if (row.home) { run.done = true; ex.home = true; lines.push(L("PDVF.Solo.Line.Home")); }
   else if (row.far) { run.done = true; ex.far = true; }
   else if (season >= 4) { run.done = true; ex.still = true; lines.push(L("PDVF.Solo.Line.StillLost")); }
+  // Retrouvé ou non : l'état se reporte à l'hiver suivant tant que le chevalier est perdu.
+  if (run.done) await setCondition(actor, "lost", !!ex.still);
   await card(actor, F("PDVF.Solo.SeasonTitle", { season }), lines, rolls, L("PDVF.Solo.Kind.lost"));
   return state;
 }
@@ -411,7 +492,7 @@ async function madness(actor, state, run, lines, rolls) {
   if (row.honor) { await actor.adjustPassion("honor", row.honor); lines.push(F("PDVF.Solo.Line.Honor", { n: row.honor })); }
   await fae(actor, row, lines, rolls);
   if (row.gear) lines.push(L("PDVF.Solo.Line.Gear"));
-  if (row.cured) lines.push(L("PDVF.Solo.Line.Cured"));
+  if (row.cured) { lines.push(L("PDVF.Solo.Line.Cured")); await setCondition(actor, "mad", false); }
   if (row.visit) {
     const v = await d("1d6");
     rolls.push(v);
@@ -434,14 +515,15 @@ export function pilgrimageSites(actor) {
  * Pèlerinage : à la façon des nobles (dépense, 1 £ par 80 km aller-retour) ou en ascète (Modeste et
  * Dévotion cochés, jet de vieillissement) ; cases du lieu saint, puis test de Dévotion (miracles).
  */
-export async function pilgrimage(actor, state, runId, { site, mode = "paid", pounds = 1 }) {
+export async function pilgrimage(actor, state, runId, { site, mode = "paid", pounds = 1, motive = "vow" }) {
   const run = soloState(state).runs.find(r => r.id === runId);
   if (!run || run.kind !== "pilgrimage" || run.extra.devotion) return state;
   const where = pilgrimageSites(actor).find(s => s.id === site);
   if (!where) return state;
   const solo = soloState(state);
   const rolls = [];
-  const lines = [where.name];
+  run.extra.motive = Object.keys(S.PILGRIMAGE.motives).includes(motive) ? motive : "vow";
+  const lines = [where.name, F("PDVF.Solo.Line.Motive", { motive: L(`PDVF.Solo.Motive.${run.extra.motive}`) })];
   if (mode === "ascetic") {
     for (const k of S.PILGRIMAGE.ascetic) await check(actor, solo, k, lines);
     const r2 = await d("2d6");
@@ -481,6 +563,7 @@ export async function pilgrimage(actor, state, runId, { site, mode = "paid", pou
     const b = await d(S.PILGRIMAGE.banned.replace(/D/g, "d"));
     rolls.push(b);
     run.extra.banned = b.total;
+    await actor.setFlag(SYSTEM_ID, "pilgrimageBan", (Number(state.year) || 0) + b.total);
     lines.push(F("PDVF.Solo.Line.Banned", { years: b.total }));
   }
   lines.push(F("PDVF.Solo.Line.Miracles", { n: run.extra.miracles }));
@@ -527,13 +610,25 @@ export function soloView(actor, state) {
   const oc = (o) => (o && o !== "already" ? L(`PDVF.Outcome.${o}`) : o === "already" ? L("PDVF.Solo.AlreadyShort") : "");
   return {
     kinds: S.SOLO_KINDS.map(id => ({ id, label: L(`PDVF.Solo.Kind.${id}`), hint: L(`PDVF.Solo.KindHint.${id}`) })),
+    available: availableSolos(actor, state).map(x => ({ ...x, label: L(`PDVF.Solo.Kind.${x.kind}`), hint: L(`PDVF.Solo.KindHint.${x.kind}`),
+      why: L(`PDVF.Solo.Reason.${x.reason}`), gmOnly: x.source === "gm" })),
+    banned: pilgrimageBan(actor, state.year),
+    conditions: conditionsOf(actor),
+    motives: Object.keys(S.PILGRIMAGE.motives).map(id => ({ id, label: L(`PDVF.Solo.Motive.${id}`), sites: S.PILGRIMAGE.motives[id].join(" ") })),
     runs: solo.runs.map(run => ({
       ...run, title: L(`PDVF.Solo.Kind.${run.kind}`), removable: !run.activities.some(a => a.tested) && !run.extra?.seasons?.length && (run.extra?.paid === null || run.extra?.paid === undefined) && run.kind !== "madness",
       isLost: run.kind === "lost", isPilgrimage: run.kind === "pilgrimage", isMadness: run.kind === "madness",
       madnessText: run.kind === "madness" ? `${run.extra.roll} — ${L(`PDVF.Solo.Madness.${run.extra.roll}`)}` : "",
       seasons: (run.extra?.seasons ?? []).map(s => ({ ...s, text: L(`PDVF.Solo.Lost.${s.id}`) })),
       lostCarry: run.extra?.carry ?? 0, lostStatus: run.extra?.home ? L("PDVF.Solo.Line.Home") : run.extra?.far ? L("PDVF.Solo.Lost.woodsman") : run.extra?.still ? L("PDVF.Solo.Line.StillLost") : "",
-      sites: run.kind === "pilgrimage" ? pilgrimageSites(actor).map(s => ({ id: s.id, label: s.name, group: s.group, selected: s.id === run.extra.site })) : [],
+      sites: run.kind === "pilgrimage" ? pilgrimageSites(actor).map((s, i) => ({
+        id: s.id, label: s.name, group: s.group, selected: s.id === run.extra.site, first: i === 0,
+        own: s.group === pilgrimageSites(actor)[0].group,
+        why: L(`PDVF.Solo.SiteWhy.${s.id}`), cost: S.pilgrimageCost(s.km, S.PILGRIMAGE.poundsPer80km),
+        checks: s.check.map(k => actor.getRollable(k)?.label ?? k).join(", "),
+        motives: Object.entries(S.PILGRIMAGE.motives).filter(([m, list]) => list.includes(s.id)).map(([m]) => m).join(" ")
+      })) : [],
+      motiveLabel: run.extra?.motive ? L(`PDVF.Solo.Motive.${run.extra.motive}`) : "",
       siteName: run.kind === "pilgrimage" ? pilgrimageSites(actor).find(s => s.id === run.extra.site)?.name ?? "" : "",
       devotionLabel: run.extra?.devotion ? L(`PDVF.Outcome.${run.extra.devotion}`) : "",
       miraclesLeft: run.kind === "pilgrimage" ? Math.max(0, (run.extra.miracles ?? 0) - (run.extra.chosen?.length ?? 0)) : 0,

@@ -172,6 +172,20 @@
         {{else}}
         <p class="pdvf-hint">{{localize "PDVF.Winter.NoEffect"}}</p>
         {{/if}}
+        {{#if question}}
+        <div class="pdvf-story-beat">
+          <label class="pdvf-story-question"><span>{{question}}</span>
+            <textarea rows="3" data-answer="event" data-scope="event" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>
+        </div>
+        {{/if}}
+        <div class="pdvf-wiz-inline wrap">
+          {{#if chronicled}}
+          <button type="button" class="pdvf-btn" data-action="run" data-op="openChronicle"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{localize "PDVF.Chronicle.Open"}}</button>
+          <button type="button" class="pdvf-btn pdvf-mini" data-action="run" data-op="eventChronicle" data-tooltip="{{localize 'PDVF.Story.RewriteTip'}}">{{localize "PDVF.Chronicle.Rewrite"}}</button>
+          {{else}}
+          <span class="pdvf-hint-inline">{{localize "PDVF.Story.EventHint"}}</span>
+          {{/if}}
+        </div>
         {{/unless}}
       {{/unless}}
     {{/with}}

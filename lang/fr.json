@@ -5046,6 +5046,12 @@
       "WinterGlory": "Charges",
       "WinterChecks": "Charges : {skills} cochée(s).",
       "WinterInfo": "Charges : pension de {pay} £ versée au trésor avec l'entretien ; {glory} points de Gloire de charge ; compétences cochées : {skills}."
+    },
+    "Story": {
+      "EventTitle": "L'événement de l'hiver",
+      "EventTest": "test de {label} : {outcome}",
+      "EventHint": "L'événement s'inscrira dans la chronique de l'hiver quand vous passerez à l'étape suivante.",
+      "RewriteTip": "Réécrit la section de l'événement dans la chronique avec votre réponse actuelle (ce que vous avez ajouté dans cette section de la page sera remplacé)."
     }
   }
 }

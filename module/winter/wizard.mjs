@@ -9,6 +9,7 @@ import * as W from "../rules/winter.mjs";
 import * as Solo from "./solo.mjs";
 import * as Money from "./money.mjs";
 import { openChronicle } from "./chronicle.mjs";
+import * as Story from "./story.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -130,6 +131,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           testedLabel: e?.key ? actor.getRollable(E.resolveKey(actor, e.key))?.label : "",
           opposite: e?.opposite ? `${e.opposite.label} : ${L(`PDVF.Outcome.${e.opposite.outcome}`)}` : "",
           text: out?.text ?? "", active: e?.active !== false, notes: e?.notes ?? [],
+          question: e?.outcome ? (out?.q ?? "") : "", answer: e?.answer ?? "", chronicled: !!e?.chronicled,
           effects: (out?.effects ?? []).map((fx, i) => ({ i, label: effectLabel(actor, fx), applied: e.applied.includes(i), result: e.results[i] ?? "", auto: !fx.note }))
         };
       }
@@ -252,15 +254,26 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #onGoto(event, target) {
+    await this.#leaving();
     this.wstate.step = Number(target.dataset.step);
     await this.#save();
     this.render();
   }
 
   static async #onNext() {
+    await this.#leaving();
     this.wstate.step = Math.min(E.STEPS.length - 1, this.wstate.step + 1);
     await this.#save();
     this.render();
+  }
+
+  /** En quittant l'étape de l'événement, il s'inscrit une première fois dans la chronique. */
+  async #leaving() {
+    const st = this.wstate;
+    if (!this.actor.isOwner) return;
+    const textarea = this.element.querySelector('textarea[data-scope="event"]');
+    if (textarea && st.event) st.event.answer = textarea.value;
+    if (E.STEPS[st.step] === "event" && st.event?.outcome && !st.event.chronicled) await Story.writeEventChronicle(this.actor, st);
   }
 
   static async #onPrev() {
@@ -317,7 +330,8 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const el of this.element.querySelectorAll("textarea[data-answer]")) {
       el.addEventListener("change", async () => {
         if (!this.actor.isOwner) return;
-        Lands.setAnswer(this.wstate, el.dataset.domain, el.dataset.answer, el.value);
+        if (el.dataset.scope === "event" && this.wstate.event) this.wstate.event.answer = el.value;
+        else Lands.setAnswer(this.wstate, el.dataset.domain, el.dataset.answer, el.value);
         await this.#save();
       });
     }
@@ -409,6 +423,12 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
         }); break;
         case "landChronicle": await Lands.writeLandsChronicle(actor, st); break;
         case "openChronicle": openChronicle(actor, st.year); break;
+        case "eventChronicle": {
+          const ta = this.element.querySelector('textarea[data-scope="event"]');
+          if (ta && st.event) st.event.answer = ta.value;
+          await Story.writeEventChronicle(actor, st);
+          break;
+        }
         case "landReroll": await Lands.landReroll(actor, st, target.dataset.id); break;
         case "avoidFamine": Lands.avoidFamine(actor, st, target.dataset.id); break;
         case "peasants": await Lands.peasants(actor, st, target.dataset.choice, {

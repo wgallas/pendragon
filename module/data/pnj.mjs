@@ -33,7 +33,10 @@ export class PnjData extends foundry.abstract.TypeDataModel {
         // Dangers hors combat (chap. 11) : PV perdus au froid (la Chirurgie en rend une part),
         // CON perdue au poison (rendue au rythme du Taux de guérison par semaine).
         cold: new fields.NumberField({ required: true, integer: true, min: 0, initial: 0 }),
-        poisonCon: new fields.NumberField({ required: true, integer: true, min: 0, initial: 0 })
+        poisonCon: new fields.NumberField({ required: true, integer: true, min: 0, initial: 0 }),
+        // Crise de passion (Table 4.2)
+        melancholy: new fields.BooleanField({ initial: false }),
+        madness: new fields.BooleanField({ initial: false })
       }),
       // Valeurs dérivées imposées (vide : calculées à partir des caractéristiques)
       overrides: new fields.SchemaField({
@@ -59,6 +62,13 @@ export class PnjData extends foundry.abstract.TypeDataModel {
       traits: row({ name: text(), value: int(10) }),
       honor: int(null, { nullable: true }),
       passions: row({ name: text(), value: int(10) }),
+      // Passions invoquées : comme pour le chevalier, une passion par jour, inspirations en cours.
+      // Sur un jeton non lié, elles sont propres à ce jeton.
+      passionDay: int(0),
+      invokedToday: new fields.ArrayField(new fields.StringField()),
+      inspirations: new fields.ArrayField(new fields.SchemaField({
+        source: text(), state: text(), bonus: int(0), target: text()
+      })),
       defaultSkill: int(PDVF.npcDefaultSkill),
 
       possessions: text(),

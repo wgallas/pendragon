@@ -416,8 +416,8 @@ export async function invokePassion(actor, key, { modifier = 0, target = "" } = 
     await maybeXp(actor, key);
     notes.push(F("PDVF.Card.XpMarked", { name: actor.name, label: rollable.label }));
   }
-  // Inspirations et usage quotidien : suivis pour les chevaliers seulement.
-  const tracked = actor.type === "chevalier";
+  // Inspirations et usage quotidien : suivis pour les chevaliers et les PNJ.
+  const tracked = ["chevalier", "pnj"].includes(actor.type);
   if (actor.isOwner && tracked && !locked) {
     if (effect.bonus) await actor.addInspiration({ source: rollable.label, state: effect.state, bonus: effect.bonus, target });
     else await actor.markInvoked(rollable.label);
@@ -446,7 +446,7 @@ export async function invokePassion(actor, key, { modifier = 0, target = "" } = 
 export async function rollPassion(actor, key, options = {}) {
   const inv = await invokePassion(actor, key, { modifier: options.modifier });
   if (!inv) return;
-  if (inv.effect.bonus && actor.type === "chevalier") inv.notes.push(L("PDVF.Card.ChooseInspirationTarget"));
+  if (inv.effect.bonus && ["chevalier", "pnj"].includes(actor.type)) inv.notes.push(L("PDVF.Card.ChooseInspirationTarget"));
   const view = {
     title: inv.rollable.label,
     subtitle: L("PDVF.Kind.passion"),

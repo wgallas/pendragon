@@ -109,9 +109,15 @@ function findOption(actor, ref) {
  * Les actions qui testent le Mouvement (Esquiver, Se désengager) n'en ont pas.
  */
 export function skillKeyFor(actor, decl, opt) {
-  if (actor?.type !== "chevalier" || !opt) return null;
+  if (!opt || !["chevalier", "pnj"].includes(actor?.type)) return null;
   const a = C.ACTIONS[decl.action] ?? C.ACTIONS.attack;
   if (a.skill === "move" || a.skill === "none") return null;
+  // PNJ : la ligne d'attaque utilisée (Rixe : sa ligne de Rixe, s'il en a une)
+  if (actor.type === "pnj") {
+    if (opt.ref?.startsWith("attack:")) return `attack.${opt.ref.split(":")[1]}`;
+    const i = (actor.system.attacks ?? []).findIndex(r => skillIdFromLabel(r.skill) === "brawling");
+    return i >= 0 ? `attack.${i}` : null;
+  }
   if (decl.action === "charge") return opt.lance ? "skill.charge" : `skill.${opt.skill}`;
   if (a.skill === "brawling") return "skill.brawling";
   return `skill.${opt.skill}`;
@@ -225,7 +231,7 @@ async function declare(actor, { defending = false, preset = null, opponentName =
  * inspirations en cours et inspirations qui n'ont pas encore de compétence.
  */
 function passionFields(actor, invoke = "") {
-  if (actor.type !== "chevalier" || typeof actor.listInvokable !== "function") return "";
+  if (!["chevalier", "pnj"].includes(actor.type) || typeof actor.listInvokable !== "function") return "";
   const invokable = actor.listInvokable();
   const opts = [`<option value="">${L("PDVF.Combat.NoPassion")}</option>`,
     ...invokable.map(p => `<option value="${p.key}" ${p.disabled ? "disabled" : ""} ${p.key === invoke && !p.disabled ? "selected" : ""}>${esc(p.label)} ${p.value}${p.note ? ` — ${esc(p.note)}` : ""}</option>`)];
@@ -245,7 +251,7 @@ function passionFields(actor, invoke = "") {
  * compétence peuvent être portées sur elle. Renvoie le bonus d'inspiration qui s'applique.
  */
 async function preparePassions(actor, decl) {
-  if (actor.type !== "chevalier") return 0;
+  if (!["chevalier", "pnj"].includes(actor.type)) return 0;
   const opt = findOption(actor, decl.ref);
   const key = skillKeyFor(actor, decl, opt);
   if (decl.invoke && key) {
@@ -410,7 +416,7 @@ function sideFor(actor, decl) {
     actor, st, decl, opt, key,
     base: C.baseValue({ action: decl.action, weaponSkill: opt?.skillValue ?? 0, charge: chargeValue, horsemanship: st.horsemanship, move, brawling, mounted: st.mounted, lance: !!opt?.lance }),
     // Bonus d'inspiration : celui que voit le MJ, ou celui que le joueur vient d'obtenir (la mise à jour peut arriver après)
-    inspiration: Math.max(knight && key && typeof actor.inspirationBonus === "function" ? actor.inspirationBonus(key) : 0, Number(decl.inspiration) || 0),
+    inspiration: Math.max(key && typeof actor.inspirationBonus === "function" ? actor.inspirationBonus(key) : 0, Number(decl.inspiration) || 0),
     // Ivresse, gueule de bois (vie de cour)
     condition: knight && key ? (actor.conditionModifier?.(key)?.value ?? 0) : 0
   };

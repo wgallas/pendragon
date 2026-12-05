@@ -304,9 +304,9 @@ export class PendragonActor extends Actor {
    * `disabled` : déjà invoquée aujourd'hui ou réservée à un idéal ; `note` : la raison, à afficher.
    */
   listInvokable() {
-    if (this.type !== "chevalier") return [];
+    if (!["chevalier", "pnj"].includes(this.type)) return [];
     const used = this.invokedToday();
-    const keys = ["honor", ...this.system.passions.map((_, i) => `passion.${i}`)];
+    const keys = ["honor", ...(this.system.passions ?? []).map((_, i) => `passion.${i}`)];
     return keys.map(k => this.getRollable(k)).filter(Boolean)
       .map(r => {
         const invoked = used.some(n => samePassion(n, r.label));

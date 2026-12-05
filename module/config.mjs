@@ -187,7 +187,7 @@ PDVF.passionBonuses = [
 ];
 
 /** Types d'Attributs qu'une passion peut inspirer (« une seule compétence ou trait »). */
-PDVF.inspirableKinds = ["skill", "trait"];
+PDVF.inspirableKinds = ["skill", "trait", "npcTrait"];
 
 /* -------------------------------------------- */
 /*  PNJ et suivants                             */

@@ -11,7 +11,7 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 const L = (k) => game.i18n.localize(k);
-const ARRAY_PATHS = ["system.attacks", "system.skills", "system.traits", "system.passions"];
+const ARRAY_PATHS = ["system.attacks", "system.skills", "system.traits", "system.passions", "system.inspirations"];
 /** Champs vides autorisés (valeur calculée, ou absente). */
 const NULLABLE = ["system.overrides.hp", "system.overrides.knockdown", "system.overrides.majorWound", "system.overrides.unconscious",
   "system.overrides.move", "system.overrides.healRate", "system.honor", "system.valorousMod", "system.squire.born"];
@@ -31,6 +31,7 @@ export class PnjSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     actions: {
       toggleEdit: PnjSheet.#onToggleEdit,
       roll: PnjSheet.#onRoll,
+      endInspiration: PnjSheet.#onEndInspiration,
       damage: PnjSheet.#onDamage,
       addRow: PnjSheet.#onAddRow,
       deleteRow: PnjSheet.#onDeleteRow,
@@ -84,7 +85,7 @@ export class PnjSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         unconsciousPct: Math.round(100 * s.derived.unconscious / max)
       },
       status: s.derived.status,
-      statusLabel: L(`PDVF.Status.${s.derived.status}`),
+      statusLabel: [L(`PDVF.Status.${s.derived.status}`), s.health.melancholy ? L("PDVF.Health.melancholy") : null, s.health.madness ? L("PDVF.Health.madness") : null].filter(Boolean).join(" · "),
       characteristics: PDVF.characteristics
         .filter(id => !(isCreature && id === "app" && !s.characteristics.app.value))
         .map(id => ({
@@ -111,6 +112,13 @@ export class PnjSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       traits: s.traits.map((r, index) => ({ ...r, index, key: `ntrait.${index}`, display: formatValue(r.value) })),
       passions: s.passions.map((r, index) => ({ ...r, index, key: `passion.${index}`, display: formatValue(r.value) })),
       hasHonor: s.honor !== null,
+      inspirations: (() => {
+        const targets = actor.listRollables().filter(r => PDVF.inspirableKinds.includes(r.kind));
+        return actor.activeInspirations().map(x => ({
+          ...x, text: `${x.source} : ${game.i18n.localize(`PDVF.Passion.${x.state}Short`)} ${signed(x.bonus)}`,
+          targets: targets.map(r => ({ key: r.key, label: r.label, selected: r.key === x.target }))
+        }));
+      })(),
       honorDisplay: s.honor === null ? "" : formatValue(s.honor),
       honorLevel: s.honorLevel ? L(`PDVF.Level.${s.honorLevel}`) : "",
       skillNames: Object.keys(PDVF.skills).map(id => L(`PDVF.Skill.${id}`)).sort((a, b) => a.localeCompare(b, "fr")),
@@ -175,6 +183,11 @@ export class PnjSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static #onToggleEdit() {
     this._editMode = !this._editMode;
     this.render();
+  }
+
+  /** Fin de la situation qui avait inspiré le PNJ. */
+  static async #onEndInspiration(event, target) {
+    await this.document.endInspiration(Number(target.dataset.index));
   }
 
   static async #onRoll(event, target) {

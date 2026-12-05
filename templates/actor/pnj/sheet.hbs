@@ -249,6 +249,23 @@
           {{/each}}
         </div>
         {{#if editMode}}<button type="button" class="pdvf-btn pdvf-add" data-action="addRow" data-path="system.passions">{{localize "PDVF.Sheet.AddPassion"}}</button>{{/if}}
+        {{#if inspirations.length}}
+        <section class="pdvf-boxed pdvf-inspiration">
+          <h3 class="pdvf-h3 red">{{localize "PDVF.Inspiration.Title"}}</h3>
+          {{#each inspirations}}
+          <div class="pdvf-inspiration-row">
+            <div class="pdvf-inspiration-text">{{text}}</div>
+            <div class="pdvf-inspiration-line">
+              <select name="system.inspirations.{{index}}.target" aria-label="{{localize 'PDVF.Inspiration.Target'}}">
+                <option value="">{{localize "PDVF.Inspiration.Choose"}}</option>
+                {{#each targets}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+              </select>
+              <button type="button" class="pdvf-btn" data-action="endInspiration" data-index="{{index}}" data-tooltip="{{localize 'PDVF.Inspiration.EndTip'}}">{{localize "PDVF.Inspiration.End"}}</button>
+            </div>
+          </div>
+          {{/each}}
+        </section>
+        {{/if}}
       </div>
     </div>
 

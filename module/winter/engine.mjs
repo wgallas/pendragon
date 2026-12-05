@@ -22,7 +22,7 @@ const F = (k, d) => game.i18n.format(k, d);
 const C = () => PDVF.winter;
 
 export const FLAG = "winter";
-export const STEPS = ["solo", "event", "xp", "economy", "aging", "squire", "horses", "training", "glory", "prestige", "family", "end"];
+export const STEPS = ["solo", "event", "court", "xp", "economy", "aging", "squire", "horses", "training", "glory", "prestige", "family", "end"];
 export const SOCKET = `system.${SYSTEM_ID}`;
 const CARD = `systems/${SYSTEM_ID}/templates/chat/battle-card.hbs`;
 const D = 240; // deniers par livre
@@ -34,7 +34,7 @@ export function winterYear() {
 
 export function freshState(year) {
   return {
-    year, step: 0, finished: false, glory: [],
+    year, step: 0, finished: false, glory: [], stepsVersion: STEPS_VERSION,
     event: null, xp: null, economy: null, aging: null, followers: null, horses: null,
     training: { bonus: 0, skip: false, done: false, summary: "" },
     gloryDone: false, prestige: { uses: [], guarantee: "" },
@@ -45,8 +45,18 @@ export function freshState(year) {
 /** État de l'hiver du chevalier pour l'année donnée. */
 export function getState(actor, year = winterYear()) {
   const s = actor.getFlag?.(SYSTEM_ID, FLAG);
-  return s && s.year === year ? foundry.utils.deepClone(s) : freshState(year);
+  if (!(s && s.year === year)) return freshState(year);
+  const st = foundry.utils.deepClone(s);
+  // Hiver commencé avant l'étape de la cour (insérée en 3e position) : l'étape en cours glisse d'un cran.
+  if ((Number(st.stepsVersion) || 1) < 2) {
+    if (st.step >= 2) st.step += 1;
+    st.stepsVersion = STEPS_VERSION;
+  }
+  return st;
 }
+
+/** Version de la liste des étapes (2 : étape de la cour d'hiver). */
+export const STEPS_VERSION = 2;
 
 export async function saveState(actor, state) {
   return actor.setFlag(SYSTEM_ID, FLAG, state);
@@ -423,6 +433,11 @@ export function economyInfo(actor) {
  */
 export async function askLordHelp(actor, state, income) {
   if (state.economy?.done || state.lordHelp) return state;
+  const court = actor.getFlag(SYSTEM_ID, "courtResults");
+  if (court && Number(court.year) === Number(state.year) && court.aid === "refused") {
+    ui.notifications.warn(L("PDVF.WinterCourt.Notify.AidRefused"));
+    return state;
+  }
   const info = economyInfo(actor);
   const treasury = (Number(actor.system.economy.treasury) || 0) / D;
   const help = lordHelp({ ordinary: info.ordinary, treasury, income: (Number(income) || 0) + info.base });

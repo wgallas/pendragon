@@ -1,0 +1,209 @@
+<div class="pdvf-battle pdvf-court">
+  <header class="pdvf-battle-header">
+    <img class="pdvf-battle-icon" src="{{court.img}}" alt="">
+    <div class="pdvf-battle-identity">
+      <input class="pdvf-name" type="text" name="name" value="{{court.name}}" aria-label="{{localize 'PDVF.WinterCourt.Name'}}" {{#unless editable}}disabled{{/unless}}>
+      <div class="pdvf-line1">
+        {{#if system.royal}}<i class="fa-solid fa-crown" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.Royal"}} · {{/if}}{{#if system.year}}{{system.year}}{{/if}}{{#if system.hostName}} · {{system.hostName}}{{/if}}{{#if system.place}} · {{system.place}}{{/if}}
+        {{#if system.closed}} · <span class="pdvf-tag">{{localize "PDVF.WinterCourt.ClosedTag"}}</span>{{/if}}
+      </div>
+    </div>
+  </header>
+
+  <div class="pdvf-battle-body">
+    <section class="pdvf-battle-section">
+      <h3 class="pdvf-h3">{{localize "PDVF.WinterCourt.Section.general"}}</h3>
+      <div class="pdvf-battle-grid four">
+        <label class="pdvf-field"><span>{{localize "PDVF.Tournament.Year"}}</span><input type="number" name="system.year" value="{{system.year}}" step="1"></label>
+        <label class="pdvf-field"><span>{{localize "PDVF.Tournament.Place"}}</span><input type="text" name="system.place" value="{{system.place}}"></label>
+        <label class="pdvf-field" data-drop="host"><span>{{#if system.royal}}{{localize "PDVF.WinterCourt.King"}}{{else}}{{localize "PDVF.WinterCourt.Host"}}{{/if}}</span><input type="text" name="system.hostName" value="{{system.hostName}}" placeholder="{{localize 'PDVF.WinterCourt.HostHint'}}"></label>
+        <label class="pdvf-field pdvf-check"><input type="checkbox" name="system.royal" {{#if system.royal}}checked{{/if}}> <span>{{localize "PDVF.WinterCourt.Royal"}}</span></label>
+      </div>
+      <p class="pdvf-hint" data-drop="host">{{localize "PDVF.WinterCourt.HostDrop"}}{{#if hostDomainName}} — <strong>{{hostDomainName}}</strong> <button type="button" class="pdvf-icon-btn" data-action="clearHost" aria-label="{{localize 'PDVF.Sheet.Delete'}}">×</button>{{/if}}</p>
+      {{#if system.royal}}<p class="pdvf-hint">{{localize "PDVF.WinterCourt.RoyalHint"}}</p>{{/if}}
+    </section>
+
+    <section class="pdvf-battle-section">
+      <h3 class="pdvf-h3">{{localize "PDVF.WinterCourt.Section.attendees"}}</h3>
+      <p class="pdvf-hint">{{localize "PDVF.WinterCourt.AttendeesHint"}}</p>
+      {{#if hasAttendees}}
+      <table class="pdvf-table">
+        <thead><tr><th>{{localize "PDVF.Battle.Knight"}}</th><th>{{localize "PDVF.WinterCourt.Presence"}}</th><th>{{localize "PDVF.WinterCourt.Excuse"}}</th><th></th></tr></thead>
+        <tbody>
+        {{#each attendees}}
+          <tr>
+            <td><img src="{{img}}" alt="" class="pdvf-mini-portrait"> <button type="button" class="pdvf-link" data-action="openActor" data-uuid="{{uuid}}">{{name}}</button></td>
+            <td><button type="button" class="pdvf-btn pdvf-mini" data-action="present" data-uuid="{{uuid}}" aria-pressed="{{#if present}}true{{else}}false{{/if}}">{{#if present}}{{localize "PDVF.WinterCourt.Attending"}}{{else}}{{localize "PDVF.WinterCourt.Absent"}}{{/if}}</button></td>
+            <td>{{#unless present}}<input type="text" name="system.attendees.{{index}}.excuse" value="{{excuse}}" placeholder="{{localize 'PDVF.WinterCourt.ExcuseHint'}}">{{/unless}}</td>
+            <td>
+              {{#if absenceLabel}}<span class="pdvf-tag">{{absenceLabel}}</span>{{/if}}
+              {{#if canJudge}}
+              <button type="button" class="pdvf-btn pdvf-mini" data-action="judgeAbsence" data-uuid="{{uuid}}" data-excused="true">{{localize "PDVF.WinterCourt.Excused"}}</button>
+              <button type="button" class="pdvf-btn pdvf-mini" data-action="judgeAbsence" data-uuid="{{uuid}}" data-excused="false" data-tooltip="{{localize 'PDVF.WinterCourt.UnexcusedTip'}}">{{localize "PDVF.WinterCourt.Unexcused"}}</button>
+              {{/if}}
+              <button type="button" class="pdvf-icon-btn" data-action="removeAttendee" data-uuid="{{uuid}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}">×</button>
+            </td>
+          </tr>
+        {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      {{#if toSummon}}<button type="button" class="pdvf-btn" data-action="summon"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.Summon"}} ({{toSummon}})</button>{{/if}}
+    </section>
+
+    <section class="pdvf-battle-section">
+      <h3 class="pdvf-h3">{{localize "PDVF.WinterCourt.Section.news"}}</h3>
+      <div class="pdvf-battle-grid two">
+        <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.News"}}</span><textarea name="system.news" rows="3" placeholder="{{localize 'PDVF.WinterCourt.NewsHint'}}">{{system.news}}</textarea></label>
+        <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.Visitors"}}</span><textarea name="system.visitors" rows="3" placeholder="{{localize 'PDVF.WinterCourt.VisitorsHint'}}">{{system.visitors}}</textarea></label>
+      </div>
+      {{#if system.published}}<span class="pdvf-tag"><i class="fa-solid fa-check"></i> {{localize "PDVF.WinterCourt.Published"}}</span> <button type="button" class="pdvf-btn pdvf-mini" data-action="publish">{{localize "PDVF.WinterCourt.Republish"}}</button>
+      {{else}}<button type="button" class="pdvf-btn" data-action="publish"><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.Publish"}}</button>{{/if}}
+    </section>
+
+    <section class="pdvf-battle-section">
+      <h3 class="pdvf-h3">{{localize "PDVF.WinterCourt.Section.affairs"}}</h3>
+      {{#each attendees}}{{#if present}}
+      <div class="pdvf-court-knight">
+        <h4 class="pdvf-h4">{{name}}</h4>
+        {{#each affairs}}
+        <div class="pdvf-winter-land pdvf-court-affair {{#if done}}done{{/if}}" data-group="affair-{{id}}">
+          <p><strong>{{title}}</strong>{{#if toKing}} <span class="pdvf-tag">{{localize "PDVF.WinterCourt.ToKing"}}</span>{{/if}}{{#if detail}} — {{detail}}{{/if}}
+            {{#unless done}}{{#if (eq source "gm")}} <button type="button" class="pdvf-icon-btn" data-action="dropAffair" data-id="{{id}}" aria-label="{{localize 'PDVF.Sheet.Delete'}}">×</button>{{/if}}{{/unless}}</p>
+          {{#if plea}}<p class="pdvf-winter-text">« {{plea}} »</p>{{/if}}
+          {{#if done}}
+            <ul class="pdvf-winter-list">{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
+          {{else}}
+            {{#if is.aid}}
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="grant">{{localize "PDVF.WinterCourt.Do.grant"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{localize "PDVF.WinterCourt.Do.refuse"}}</button>
+            </div>
+            {{/if}}
+            {{#if is.favor}}
+            <div class="pdvf-battle-grid three">
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.GiftLabel"}}</span><input type="text" name="gift" placeholder="{{localize 'PDVF.WinterCourt.GiftHint'}}"></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.PoundsGiven"}}</span><input type="number" name="pounds" min="0" step="0.5" value="0"></label>
+              <label class="pdvf-field pdvf-check"><input type="checkbox" name="settle" checked> <span>{{localize "PDVF.WinterCourt.Settle"}}</span></label>
+            </div>
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="grant">{{localize "PDVF.WinterCourt.Do.grant"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{localize "PDVF.WinterCourt.Do.refuse"}}</button>
+            </div>
+            {{/if}}
+            {{#if is.marriage}}
+            <div class="pdvf-battle-grid four">
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.SpouseName"}}</span><input type="text" name="spouse" value="{{params.name}}"></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.DowryCash"}}</span><input type="number" name="cash" min="0" step="0.5" value="0"></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.DowryLand"}}</span><input type="number" name="land" min="0" step="0.5" value="0"></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.FavorOwed"}}</span><input type="number" name="favor" min="0" step="1" placeholder="{{favorHint}}"></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.KnightAnswer"}}</span><select name="answer"><option value="accept">{{localize "PDVF.WinterCourt.Answer.accept"}}</option><option value="spurn">{{localize "PDVF.WinterCourt.Answer.spurn"}}</option></select></label>
+            </div>
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="grant">{{localize "PDVF.WinterCourt.Do.grant"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="delay">{{localize "PDVF.WinterCourt.Do.delay"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{localize "PDVF.WinterCourt.Do.refuse"}}</button>
+            </div>
+            {{/if}}
+            {{#if is.office}}
+            <div class="pdvf-battle-grid three">
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.DomainOf"}}</span><select name="domain">{{#each @root.domains}}<option value="{{value}}" {{#if (eq value ../defaults.domain)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.OfficeLabel"}}</span><select name="office">{{#each @root.offices}}<option value="{{value}}" {{#if (eq value ../defaults.office)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.KnightAnswer"}}</span><select name="answer"><option value="accept">{{localize "PDVF.WinterCourt.Answer.accept"}}</option><option value="decline">{{localize "PDVF.WinterCourt.Answer.decline"}}</option></select></label>
+            </div>
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="grant">{{localize "PDVF.WinterCourt.Do.appoint"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{localize "PDVF.WinterCourt.Do.refuse"}}</button>
+            </div>
+            {{/if}}
+            {{#if is.homage}}
+            <div class="pdvf-battle-grid two">
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.Fief"}}</span><select name="domain">{{#each @root.domains}}<option value="{{value}}" {{#if (eq value ../defaults.domain)}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.KnightAnswer"}}</span><select name="answer"><option value="accept">{{localize "PDVF.WinterCourt.Answer.accept"}}</option><option value="decline">{{localize "PDVF.WinterCourt.Answer.decline"}}</option></select></label>
+            </div>
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="grant">{{localize "PDVF.WinterCourt.Do.homage"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{localize "PDVF.WinterCourt.Do.refuse"}}</button>
+            </div>
+            {{/if}}
+            {{#if is.knighting}}
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="grant" data-tooltip="{{localize 'PDVF.WinterCourt.KnightingTip'}}">{{localize "PDVF.WinterCourt.Do.knight"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{localize "PDVF.WinterCourt.Do.refuse"}}</button>
+            </div>
+            {{/if}}
+            {{#if is.ransom}}
+            <div class="pdvf-battle-grid three">
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.RansomAmount"}}</span><input type="number" name="amount" min="0" step="0.5" value="{{defaults.amount}}"></label>
+              {{#unless own}}<label class="pdvf-field"><span>{{localize "PDVF.Ransom.PayerLabel"}}</span><select name="payer"><option value="broker">{{localize "PDVF.WinterCourt.Payer.broker"}}</option><option value="king">{{localize "PDVF.WinterCourt.Payer.king"}}</option><option value="captive">{{localize "PDVF.WinterCourt.Payer.captive"}}</option></select></label>{{/unless}}
+            </div>
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="grant">{{#if own}}{{localize "PDVF.WinterCourt.Do.payOwn"}}{{else}}{{localize "PDVF.WinterCourt.Do.buy"}}{{/if}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{#if own}}{{localize "PDVF.WinterCourt.Do.refuse"}}{{else}}{{localize "PDVF.WinterCourt.Do.keep"}}{{/if}}</button>
+            </div>
+            {{/if}}
+            {{#if is.aidDue}}
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="pay" data-tooltip="{{localize 'PDVF.WinterCourt.PayTip'}}">{{localize "PDVF.WinterCourt.Do.pay"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="levy" data-tooltip="{{localize 'PDVF.WinterCourt.LevyTip'}}">{{localize "PDVF.WinterCourt.Do.levy"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="refuse">{{localize "PDVF.WinterCourt.Do.refuseAid"}}</button>
+            </div>
+            {{/if}}
+            {{#if is.quarrel}}
+            <div class="pdvf-battle-grid three">
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.IfAgainst"}}</span><select name="bow"><option value="bow">{{localize "PDVF.WinterCourt.Bow.bow"}}</option><option value="protest">{{localize "PDVF.WinterCourt.Bow.protest"}}</option></select></label>
+              <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.DuelGlory"}}</span><input type="number" name="glory" min="0" step="1" value="{{defaults.glory}}"></label>
+            </div>
+            <div class="pdvf-wiz-inline wrap">
+              <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="resolve" data-id="{{id}}" data-decision="favor">{{localize "PDVF.WinterCourt.Do.favor"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="against">{{localize "PDVF.WinterCourt.Do.against"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="reconcile">{{localize "PDVF.WinterCourt.Do.reconcile"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="duelWon">{{localize "PDVF.WinterCourt.Do.duelWon"}}</button>
+              <button type="button" class="pdvf-btn" data-action="resolve" data-id="{{id}}" data-decision="duelLost">{{localize "PDVF.WinterCourt.Do.duelLost"}}</button>
+            </div>
+            {{/if}}
+          {{/if}}
+        </div>
+        {{else}}
+        <p class="pdvf-hint">{{localize "PDVF.WinterCourt.NoAffair"}}</p>
+        {{/each}}
+      </div>
+      {{/if}}{{/each}}
+
+      {{#if knights.length}}
+      <div class="pdvf-winter-land" data-group="open-affair">
+        <h4 class="pdvf-h4">{{localize "PDVF.WinterCourt.OpenAffair"}}</h4>
+        <div class="pdvf-wiz-inline wrap">
+          <select name="knight" aria-label="{{localize 'PDVF.Battle.Knight'}}">{{#each knights}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
+          <select name="kind" aria-label="{{localize 'PDVF.WinterCourt.Affair'}}">{{#each gmKinds}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
+          {{#if system.royal}}<select name="to" aria-label="{{localize 'PDVF.WinterCourt.To'}}"><option value="lord">{{localize "PDVF.WinterCourt.ToLord"}}</option><option value="king">{{localize "PDVF.WinterCourt.ToKing"}}</option></select>{{/if}}
+          <button type="button" class="pdvf-btn" data-action="openAffair"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.Open"}}</button>
+        </div>
+        <p class="pdvf-hint">{{localize "PDVF.WinterCourt.OpenHint"}}</p>
+      </div>
+      <div class="pdvf-winter-land" data-group="aid-due">
+        <h4 class="pdvf-h4">{{localize "PDVF.WinterCourt.Kind.aidDue"}}</h4>
+        <div class="pdvf-wiz-inline wrap">
+          <select name="occasion" aria-label="{{localize 'PDVF.WinterCourt.OccasionLabel'}}">{{#each occasions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+          <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.PerManor"}}</span><input type="number" name="perManor" min="0" step="0.5" value="{{system.aidDue.perManor}}"></label>
+          <button type="button" class="pdvf-btn" data-action="demandAid"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.DemandAid"}}</button>
+        </div>
+        <p class="pdvf-hint">{{localize "PDVF.WinterCourt.AidDueHint"}}</p>
+      </div>
+      {{/if}}
+    </section>
+
+    <section class="pdvf-battle-section">
+      <h3 class="pdvf-h3">{{localize "PDVF.WinterCourt.Section.feast"}}</h3>
+      {{#if feast}}<button type="button" class="pdvf-btn" data-action="openFeast"><i class="fa-solid fa-utensils" aria-hidden="true"></i> {{feast.name}}</button>
+      {{else}}<button type="button" class="pdvf-btn" data-action="feast"><i class="fa-solid fa-utensils" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.MakeFeast"}}</button>
+      <p class="pdvf-hint">{{localize "PDVF.WinterCourt.FeastHint"}}</p>{{/if}}
+    </section>
+
+    <section class="pdvf-battle-section">
+      <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.Notes"}}</span><textarea name="system.notes" rows="2">{{system.notes}}</textarea></label>
+      <button type="button" class="pdvf-btn {{#unless system.closed}}pdvf-btn-primary{{/unless}}" data-action="close">{{#if system.closed}}{{localize "PDVF.WinterCourt.Reopen"}}{{else}}<i class="fa-solid fa-door-closed" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.CloseCourt"}}{{/if}}</button>
+      <p class="pdvf-hint">{{localize "PDVF.WinterCourt.CloseHint"}}</p>
+    </section>
+  </div>
+</div>

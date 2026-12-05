@@ -15,7 +15,8 @@
       "domaine": "Domaine (ancien objet)",
       "tournoi": "Tournoi",
       "festin": "Festin",
-      "chasse": "Chasse"
+      "chasse": "Chasse",
+      "cour": "Cour"
     }
   },
   "PDVF": {
@@ -33,7 +34,8 @@
       "tournoi": "Fiche de tournoi",
       "festin": "Fiche de festin",
       "chasse": "Fiche de chasse",
-      "domaineLegacy": "Ancien objet domaine (converti)"
+      "domaineLegacy": "Ancien objet domaine (converti)",
+      "cour": "Fiche de cour"
     },
     "Settings": {
       "currentYear": {
@@ -2004,7 +2006,8 @@
         "glory": "Décompte de Gloire",
         "prestige": "Récompenses de prestige",
         "family": "Famille",
-        "end": "Fin de l'hiver"
+        "end": "Fin de l'hiver",
+        "court": "Cour d'hiver"
       },
       "Intro": {
         "solo": "Un scénario en solo par année manquée (ou si le MJ le permet) : ses cases cochées comptent pour l'étape 3. Il ne rapporte pas de Gloire, sauf les critiques de l'activité standard (+10) et le tournoi local.",
@@ -2018,7 +2021,8 @@
         "glory": "La Gloire de l'année (aventures, hiver, Gloire passive) s'inscrit dans la chronique.",
         "prestige": "Chaque tranche de 1000 points de Gloire donne une récompense de prestige, à utiliser maintenant ou plus tard.",
         "family": "Naissances et santé des enfants de l'année.",
-        "end": "Votre hiver est terminé quand vous le dites ; le MJ clôt ensuite l'année pour tous."
+        "end": "Votre hiver est terminé quand vous le dites ; le MJ clôt ensuite l'année pour tous.",
+        "court": "À la mi-hiver, on se rend à la cour de son seigneur (ou on le suit à la cour du roi). Portez-y vos affaires : le MJ les juge pendant la séance de cour, et ce qui s'y décide compte pour la suite de l'hiver."
       },
       "SoloText": "Aucun scénario ne vous attend ? Passez à l'étape suivante. Sinon :",
       "Treasury": "Trésor",
@@ -5159,6 +5163,310 @@
           "failure": "{site} : qu'est-ce qui, là-bas, vous a laissé le cœur vide ?",
           "fumble": "{site} : quelle faute y avez-vous commise, et qui vous en a chassé ?"
         }
+      },
+      "Court": {
+        "Title": "La cour d'hiver",
+        "RoyalTitle": "La cour du roi",
+        "Hint": "La cour s'inscrira dans la chronique de l'hiver quand vous passerez à l'étape suivante.",
+        "RewriteTip": "Réécrit la section de la cour dans la chronique avec vos réponses actuelles (ce que vous avez ajouté dans cette section de la page sera remplacé).",
+        "News": "Quelle nouvelle, ou quel visiteur, a retenu votre attention, et pourquoi ?",
+        "aid": {
+          "granted": "Comment avez-vous présenté votre mauvaise année, et qu'a dit votre seigneur ?",
+          "refused": "Pourquoi votre seigneur vous a-t-il refusé son aide, croyez-vous ?"
+        },
+        "favor": {
+          "gift": "Comment avez-vous fait comprendre ce que vous attendiez, sans le demander ?",
+          "money": "Qui a entendu votre demande d'argent, et qu'en a-t-on pensé ?",
+          "refused": "Qu'a répondu votre seigneur quand vous lui avez rappelé sa dette ?"
+        },
+        "marriage": {
+          "married": "Qu'avez-vous pensé en voyant pour la première fois celle qu'on vous donnait ?",
+          "ward": "Qui est l'héritière dont vous avez la garde, et que veut-elle ?",
+          "spurned": "Pourquoi avez-vous refusé cette main, et qui ne vous le pardonnera pas ?",
+          "refused": "Pourquoi votre seigneur a-t-il refusé, et qu'allez-vous faire ?",
+          "delayed": "Qu'attend votre seigneur avant de vous répondre ?"
+        },
+        "office": {
+          "appointed": "Quel a été votre premier geste dans votre nouvelle charge ?",
+          "declined": "Pourquoi avez-vous refusé cette charge, et qui l'a obtenue à votre place ?",
+          "refused": "Qui a reçu la charge que vous espériez ?"
+        },
+        "homage": {
+          "sworn": "Qui était témoin de votre hommage, et quelles paroles avez-vous prononcées ?",
+          "declined": "Pourquoi avez-vous refusé ces terres ?",
+          "refused": "Pourquoi votre seigneur a-t-il refusé votre hommage ?"
+        },
+        "knighting": {
+          "knighted": "Qu'avez-vous ressenti en voyant votre écuyer recevoir la colée ?",
+          "refused": "Que manque-t-il encore à votre écuyer, aux yeux du seigneur ?"
+        },
+        "ransom": {
+          "sold": "Qu'est devenu votre captif, et vous a-t-il dit adieu ?",
+          "kept": "Que ferez-vous de votre captif, maintenant ?",
+          "ownPaid": "Comment avez-vous remercié votre seigneur d'avoir payé votre rançon ?",
+          "ownRefused": "Qui paiera votre rançon, si votre seigneur ne le fait pas ?"
+        },
+        "aidDue": {
+          "paid": "Qu'avez-vous dû sacrifier pour payer l'aide de votre seigneur ?",
+          "levied": "Comment vos paysans ont-ils accueilli la levée de l'aide ?",
+          "refused": "Qu'avez-vous répondu à votre seigneur en lui refusant l'aide, et devant qui ?"
+        },
+        "quarrel": {
+          "won": "Comment votre adversaire a-t-il pris le jugement ?",
+          "bowed": "Qu'avez-vous ravalé en vous inclinant devant le jugement ?",
+          "protested": "Qu'avez-vous dit en protestant, et qui l'a entendu ?",
+          "reconciled": "Quel geste a scellé la réconciliation ?",
+          "duelWon": "Comment s'est terminé le duel judiciaire, et qu'avez-vous épargné ?",
+          "duelLost": "Que dit-on de vous depuis ce duel perdu ?"
+        },
+        "absence": {
+          "excused": "Où étiez-vous pendant que la cour festoyait ?",
+          "remorse": "Comment avez-vous fait savoir à votre seigneur que vous regrettiez votre absence ?",
+          "estranged": "Qu'est-ce qui vous a retenu loin de la cour, et votre seigneur le saura-t-il un jour ?"
+        }
+      }
+    },
+    "WinterCourt": {
+      "PanelTitle": "Cour d'hiver",
+      "PanelHint": "Une cour par suzerain, ou une cour royale où les chevaliers suivent leur seigneur. Les joueurs y portent leurs affaires depuis leur assistant ; vous les jugez sur la fiche de la cour, puis vous la closez pour qu'ils poursuivent leur hiver.",
+      "New": "Tenir une cour",
+      "NewRoyal": "Cour royale",
+      "DefaultName": "Cour d'hiver {year}",
+      "RoyalName": "Cour royale {year}",
+      "AttendeeCount": "{n} convoqué(s)",
+      "SittingTag": "siège",
+      "ClosedTag": "close",
+      "Name": "Nom de la cour",
+      "Royal": "Cour royale",
+      "King": "Le roi",
+      "Host": "Le seigneur",
+      "TheKing": "le roi",
+      "HostHint": "Nom affiché",
+      "HostDrop": "Glissez ici le domaine du seigneur (charges, fiefs, taille du festin) ou l'acteur du seigneur.",
+      "RoyalHint": "À une cour royale, chaque affaire s'adresse soit à son seigneur (qui est dans la suite du roi), soit au roi lui-même.",
+      "Section": {
+        "general": "La cour",
+        "attendees": "Convocation",
+        "news": "Nouvelles et visiteurs",
+        "affairs": "Affaires",
+        "feast": "Festin de Noël"
+      },
+      "AttendeesHint": "Glissez les chevaliers convoqués, ou convoquez d'un coup ceux des joueurs et les vassaux du domaine de l'hôte. Un absent sans excuse teste son Hommage.",
+      "Presence": "Présence",
+      "Attending": "Présent",
+      "Absent": "Absent",
+      "Excuse": "Excuse",
+      "ExcuseHint": "blessé, en quête, en pèlerinage…",
+      "Excused": "Excusé",
+      "Unexcused": "Sans excuse",
+      "UnexcusedTip": "Test d'Hommage (Seigneur) : réussi, la case est cochée (il s'en veut) ; raté, −1 et le seigneur lui refuse son aide cette année.",
+      "Summon": "Convoquer",
+      "Absence": {
+        "pending": "Absent de la cour : le MJ jugera son absence.",
+        "excused": "Absent de la cour, avec une excuse admise.",
+        "remorse": "Absent sans excuse ; il s'en est voulu et l'a fait savoir.",
+        "estranged": "Absent sans excuse : son seigneur lui en tient rigueur cette année."
+      },
+      "News": "Nouvelles du royaume",
+      "Visitors": "Visiteurs",
+      "NewsHint": "Ce que l'on apprend à la cour cette année.",
+      "VisitorsHint": "Envoyés, ménestrels, chevaliers étrangers…",
+      "Publish": "Annoncer à la cour",
+      "Republish": "Annoncer à nouveau",
+      "Published": "Annoncé",
+      "Kind": {
+        "aid": "Aide après une mauvaise année",
+        "favor": "Réclamer une faveur",
+        "marriage": "Mariage",
+        "office": "Une charge",
+        "homage": "Hommage pour un fief",
+        "knighting": "Adoubement de l'écuyer",
+        "ransom": "Rançon",
+        "aidDue": "Aide due au seigneur",
+        "quarrel": "Querelle portée devant le seigneur",
+        "absence": "Absence à la cour",
+        "feast": "Festin de Noël",
+        "news": "Nouvelles et visiteurs"
+      },
+      "Hint": {
+        "aid": "Si l'année a été mauvaise sur vos terres, demandez à votre seigneur de combler ce qui manque à votre entretien ; vous lui devrez une faveur (F1 par livre). S'il refuse, vous ne pourrez pas la lui demander à l'étape de l'économie.",
+        "favor": "Votre seigneur vous doit une faveur : faites-vous offrir un cadeau, avec tact, ou demandez de l'argent sans détour (1 point d'Honneur par 10 £ demandées).",
+        "marriage": "Demandez une épouse à votre seigneur, sa permission d'épouser quelqu'un, ou la tutelle d'une héritière. Une dot se paie d'une faveur.",
+        "office": "Demandez une charge dans la maison de votre seigneur.",
+        "homage": "Prêtez hommage pour un fief que vous tenez (hérité, reçu) : la cérémonie coche votre Hommage.",
+        "knighting": "Demandez à votre seigneur d'adouber votre écuyer.",
+        "ransom": "Faites racheter un captif par votre seigneur (ou par le roi), ou demandez-lui de payer votre propre rançon.",
+        "quarrel": "Portez une querelle avec un voisin ou un rival devant votre seigneur, qui jugera."
+      },
+      "Bring": "Porter une affaire",
+      "Affair": "Affaire",
+      "To": "Adressée à",
+      "ToLord": "à son seigneur",
+      "ToKing": "au roi",
+      "Favor": "Faveur due",
+      "HowLabel": "Manière",
+      "How": {
+        "gift": "un cadeau, avec tact",
+        "money": "de l'argent, sans détour"
+      },
+      "Amount": "Somme demandée (£)",
+      "NoFavor": "Personne ne vous doit de faveur (voir le registre des faveurs de votre fiche).",
+      "MarriageLabel": "Demande",
+      "Marriage": {
+        "bride": "une épouse",
+        "permission": "la permission d'épouser",
+        "ward": "la tutelle d'une héritière"
+      },
+      "WhoName": "Nom (s'il est connu)",
+      "OfficeWish": "Charge souhaitée",
+      "Fief": "Fief",
+      "NoDomain": "Vous ne tenez aucun domaine.",
+      "Squire": "Écuyer",
+      "NoSquire": "Vous n'avez pas d'écuyer.",
+      "Captive": "Captif",
+      "OwnRansom": "ma propre rançon",
+      "Neighbor": "Voisin",
+      "Against": "Contre (nom)",
+      "Plea": "Ce que vous direz au seigneur",
+      "PleaHint": "Votre requête, avec vos mots : elle sera lue à la cour et gardée dans la chronique.",
+      "Submit": "Présenter l'affaire",
+      "Withdraw": "Retirer l'affaire",
+      "Waiting": "En attente du jugement du seigneur.",
+      "NotSummoned": "Aucune cour ne vous a convoqué cette année, pour l'instant. Si le MJ en tient une, elle apparaîtra ici ; sinon, poursuivez votre hiver.",
+      "Sitting": "La cour siège : présentez vos affaires ; vous poursuivrez votre hiver quand le MJ l'aura close.",
+      "Closed": "La cour est close.",
+      "FeastHeld": "Un festin de Noël a été donné.",
+      "HelpPromised": "À la cour, votre seigneur a promis de combler ce qui manque.",
+      "NoAffair": "Aucune affaire.",
+      "OpenAffair": "Ouvrir une affaire",
+      "Open": "Ouvrir",
+      "OpenHint": "Le seigneur peut offrir de lui-même une épouse, une charge ou un fief, ou porter une querelle contre un chevalier.",
+      "OccasionLabel": "Occasion",
+      "Occasion": {
+        "knighting": "adoubement de son fils aîné",
+        "marriage": "mariage de sa fille aînée",
+        "ransom": "sa propre rançon",
+        "tallage": "une taille pour la guerre"
+      },
+      "PerManor": "£ par manoir",
+      "DemandAid": "Demander l'aide",
+      "AidDueHint": "Chaque vassal présent qui tient des manoirs doit l'aide. Les trois premières occasions sont coutumières : levée sur les paysans, elles ne les fâchent pas ; la taille pour la guerre, si.",
+      "MakeFeast": "Donner le festin de Noël",
+      "FeastHint": "Crée un festin avec les chevaliers présents (taille selon le rang de l'hôte ; royal à une cour royale).",
+      "FeastName": "Festin de Noël — {name}",
+      "Notes": "Notes du MJ",
+      "CloseCourt": "Clore la cour",
+      "Reopen": "Rouvrir la cour",
+      "CloseHint": "Tant que la cour siège, les chevaliers présents ne passent pas à l'étape suivante de leur hiver.",
+      "CloseConfirm": "{n} affaire(s) n'ont pas été jugées. Clore la cour quand même ?",
+      "GiftLabel": "Ce que le seigneur offre",
+      "GiftHint": "un cheval, le gîte d'une saison, une terre…",
+      "PoundsGiven": "En argent (£)",
+      "Settle": "Faveur réglée",
+      "SpouseName": "Nom de l'épouse ou de l'héritière",
+      "DowryCash": "Dot en argent (£)",
+      "DowryLand": "Dot en terres (£ de revenu)",
+      "FavorOwed": "Faveur due",
+      "FavorHint": "terres × {factor} + argent",
+      "KnightAnswer": "Réponse du chevalier",
+      "Answer": {
+        "accept": "accepte",
+        "decline": "refuse (+250 Gloire)",
+        "spurn": "refuse l'épouse (insulte)"
+      },
+      "DomainOf": "Domaine",
+      "OfficeLabel": "Charge",
+      "KnightingTip": "Ouvre la création du nouveau chevalier depuis le PNJ ; l'écuyer quitte la suite.",
+      "RansomAmount": "Somme (£)",
+      "Payer": {
+        "broker": "le seigneur, comme arrangeur (la moitié)",
+        "king": "le roi (captif noble : la moitié)",
+        "captive": "le captif, par l'entremise du seigneur"
+      },
+      "PayTip": "Il paie sur son trésor : 10 Gloire par livre (100 au plus) ; Hommage, Généreux et Matérialiste cochés.",
+      "LevyTip": "Il lève l'aide sur ses paysans ; une taille pour la guerre les fâche (comme s'ils étaient pressurés).",
+      "IfAgainst": "S'il perd",
+      "Bow": {
+        "bow": "s'incline",
+        "protest": "proteste"
+      },
+      "DuelGlory": "Gloire du duel gagné",
+      "Do": {
+        "grant": "Accorder",
+        "refuse": "Refuser",
+        "delay": "Plus tard",
+        "appoint": "Nommer",
+        "homage": "Recevoir l'hommage",
+        "knight": "Adouber",
+        "buy": "Le seigneur rachète",
+        "keep": "Laisser au chevalier",
+        "payOwn": "Le seigneur paie",
+        "pay": "Il paie",
+        "levy": "Il lève sur ses paysans",
+        "refuseAid": "Il refuse",
+        "favor": "En sa faveur",
+        "against": "Contre lui",
+        "reconcile": "Réconciliation",
+        "duelWon": "Duel gagné",
+        "duelLost": "Duel perdu"
+      },
+      "Granted": "reçu de {lord} à la cour",
+      "HomagePassion": "Hommage ({lord})",
+      "Bride": "son épouse",
+      "FavorMarriage": "Mariage arrangé à la cour ({year})",
+      "Notify": {
+        "AidRefused": "Votre seigneur vous a refusé son aide cette année.",
+        "StillSitting": "La cour siège encore : attendez que le MJ la close.",
+        "NoFavor": "Personne ne vous doit de faveur.",
+        "ChooseKnight": "Choisissez un chevalier.",
+        "Incomplete": "Il manque une information pour juger cette affaire.",
+        "AidDemanded": "Aide demandée à {n} vassal(aux)."
+      },
+      "Line": {
+        "AidGranted": "{lord} promet de combler ce qui manque à l'entretien.",
+        "AidRefused": "{lord} refuse son aide cette année.",
+        "FavorRefused": "{lord} fait la sourde oreille.",
+        "Gift": "{lord} offre : {gift}.",
+        "Pounds": "+{pounds} £ au trésor.",
+        "HonorLoss": "Demander de l'argent sans détour : −{n} Honneur.",
+        "FavorSettled": "La faveur F{value} est réglée.",
+        "MarriageDelayed": "{lord} remet sa réponse à plus tard.",
+        "MarriageRefused": "{lord} refuse.",
+        "Spurned": "Le chevalier refuse la main de {name} : le seigneur s'en trouve insulté.",
+        "Ward": "{lord} lui confie la tutelle de {name}.",
+        "AlreadyMarried": "Déjà marié à {name} : l'épouse n'est pas changée.",
+        "Married": "Marié à {name} ({year}).",
+        "DowryCash": "Dot : +{pounds} £ au trésor.",
+        "DowryLand": "Dot en terres : {pounds} £ de revenu (à ajouter à un domaine).",
+        "FavorOwed": "Faveur due à {lord} : F{value}.",
+        "OfficeRefused": "{lord} ne lui donne pas de charge cette année.",
+        "Declined": "Il refuse {what} : +{glory} Gloire.",
+        "Appointed": "Nommé {office} ({domain}).",
+        "HomageRefused": "{lord} refuse de recevoir son hommage.",
+        "FiefGranted": "{lord} lui donne {domain}.",
+        "Sworn": "Il prête hommage à {lord} pour {domain}.",
+        "NewPassion": "Nouvelle passion : {name} {value}.",
+        "Checked": "Coché : {list}.",
+        "PassionDelta": "{label} {delta}.",
+        "KnightingRefused": "{lord} juge {name} pas encore prêt.",
+        "Knighted": "{lord} adoube {name} (Gloire de l'adoubement : {glory}).",
+        "OwnRefused": "{lord} refuse de payer sa rançon.",
+        "OwnPaid": "{lord} paie sa rançon ({pounds} £).",
+        "CaptiveKept": "{name} reste son captif ; à lui d'en tirer rançon.",
+        "CaptiveSold": "{lord} rachète {name} : {take} £ pour le chevalier.",
+        "AidPaid": "Il paie {pounds} £ à {lord} : +{glory} Gloire.",
+        "LevyCustom": "Il lève l'aide coutumière sur ses paysans, qui la paient sans grogner.",
+        "LevyHarsh": "Il lève la taille sur ses paysans :",
+        "AidDueRefused": "Il refuse l'aide à {lord}.",
+        "QuarrelWon": "{lord} lui donne raison contre {against}.",
+        "QuarrelLost": "{lord} donne raison à {against}.",
+        "Reconciled": "{lord} le réconcilie avec {against}.",
+        "DuelWon": "Duel judiciaire gagné contre {against} : +{glory} Gloire.",
+        "DuelLost": "Duel judiciaire perdu contre {against} : −1 Honneur.",
+        "Neighbor": "{name} : {attitude}.",
+        "Excused": "Excuse admise : {excuse}.",
+        "Remorse": "Il s'en veut de son absence et le fait savoir à son seigneur.",
+        "Estranged": "Son seigneur lui tient rigueur de son absence : pas d'aide cette année."
       }
     }
   }

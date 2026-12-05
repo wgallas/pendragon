@@ -3,7 +3,7 @@
  * ils suivent le déroulement et agissent par leurs boutons, le MJ seul écrit dans le document.
  */
 import { itemIcon, itemIconUpdates } from "./icons.mjs";
-import { PDVF } from "../config.mjs";
+import { PDVF, SYSTEM_ID } from "../config.mjs";
 import { periodAvailable, gameYear } from "./period.mjs";
 
 export class PendragonItem extends Item {
@@ -34,6 +34,12 @@ export class PendragonItem extends Item {
     }
     // Festin : année en cours.
     if (["festin", "chasse"].includes(this.type) && data.system?.year === undefined) updates["system.year"] = gameYear() || null;
+    // Cour d'hiver : année de l'hiver ouvert, sinon l'année en cours ; les joueurs ne la voient pas (leur assistant suffit).
+    if (this.type === "cour" && data.system?.year == null) {
+      let y = 0;
+      try { y = Number(game.settings.get(SYSTEM_ID, "winterYear")) || 0; } catch (e) { y = 0; }
+      updates["system.year"] = y || gameYear() || null;
+    }
     if (Object.keys(updates).length) this.updateSource(updates);
   }
 

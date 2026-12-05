@@ -9,6 +9,7 @@ import { openWinterWizard, WinterWizard } from "./wizard.mjs";
 import { expireAppBonus } from "./money.mjs";
 import * as Solo from "./solo.mjs";
 import { SOLO_KINDS } from "./solo-tables.mjs";
+import * as Court from "./court.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -33,7 +34,9 @@ export class WinterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       open: WinterPanel.#onOpen,
       assignSolo: WinterPanel.#onAssignSolo,
       unassignSolo: WinterPanel.#onUnassignSolo,
-      toggleCondition: WinterPanel.#onToggleCondition
+      toggleCondition: WinterPanel.#onToggleCondition,
+      newCourt: WinterPanel.#onNewCourt,
+      openCourt: WinterPanel.#onOpenCourt
     }
   };
 
@@ -54,9 +57,21 @@ export class WinterPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     return Object.assign(context, {
       year, current, active: !!year, knights, total: knights.length, finishedCount: knights.filter(k => k.finished).length,
-      soloKinds: SOLO_KINDS.filter(k => k !== "pilgrimage").map(id => ({ id, label: L(`PDVF.Solo.Kind.${id}`) }))
+      soloKinds: SOLO_KINDS.filter(k => k !== "pilgrimage").map(id => ({ id, label: L(`PDVF.Solo.Kind.${id}`) })),
+      courts: year ? Court.courtsOf(year).map(c => ({ uuid: c.uuid, name: c.name, royal: c.system.royal, closed: c.system.closed,
+        attendees: F("PDVF.WinterCourt.AttendeeCount", { n: c.system.attendees.length }) })) : []
     });
   }
+
+  /** Nouvelle cour d'hiver (ou royale) pour l'année de l'hiver ; sa fiche s'ouvre. */
+  static async #onNewCourt(event, target) {
+    const year = E.winterYear();
+    if (!year) return;
+    await Court.createCourt({ year, royal: target.dataset.royal === "true" });
+    this.render();
+  }
+
+  static #onOpenCourt(event, target) { fromUuid(target.dataset.uuid).then(c => c?.sheet?.render(true)); }
 
   static async #onStart() {
     await startWinter();

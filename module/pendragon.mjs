@@ -35,6 +35,8 @@ import * as tournamentEngine from "./tournament/engine.mjs";
 import * as tournamentClient from "./tournament/client.mjs";
 import { FestinData } from "./data/festin.mjs";
 import { FestinSheet } from "./sheets/festin-sheet.mjs";
+import { CourData } from "./data/cour.mjs";
+import { CourSheet, refreshCourtSheets } from "./sheets/cour-sheet.mjs";
 import * as feastEngine from "./feast/engine.mjs";
 import { ChasseData } from "./data/chasse.mjs";
 import { ChasseSheet } from "./sheets/chasse-sheet.mjs";
@@ -74,6 +76,7 @@ Hooks.once("init", () => {
   CONFIG.Item.dataModels.bataille = BatailleData;
   CONFIG.Item.dataModels.tournoi = TournoiData;
   CONFIG.Item.dataModels.festin = FestinData;
+  CONFIG.Item.dataModels.cour = CourData;
   CONFIG.Item.dataModels.chasse = ChasseData;
   CONFIG.Item.dataModels.rencontre = RencontreData;
   CONFIG.Item.dataModels.arme = ArmeData;
@@ -255,6 +258,11 @@ Hooks.once("init", () => {
     makeDefault: true,
     label: "PDVF.SheetLabel.festin"
   });
+  DSC.registerSheet(Item, SYSTEM_ID, CourSheet, {
+    types: ["cour"],
+    makeDefault: true,
+    label: "PDVF.SheetLabel.cour"
+  });
   DSC.registerSheet(Item, SYSTEM_ID, ChasseSheet, {
     types: ["chasse"],
     makeDefault: true,
@@ -347,10 +355,13 @@ Hooks.on("getSceneControlButtons", (controls) => addNewDayControl(controls));
 Hooks.on("renderActorDirectory", (app, html) => addNewDayDirectoryButton(app, html));
 Hooks.on("renderActorDirectory", (app, html) => winterGm.addWinterDirectoryButton(app, html));
 Hooks.on("updateActor", (actor, changes) => winterGm.refreshPanel(actor, changes));
-// Scénarios attribués par le MJ, états « perdu » ou « fou » : l'assistant d'hiver ouvert se redessine.
+// Scénarios attribués par le MJ, états « perdu » ou « fou », décisions de la cour : l'assistant d'hiver ouvert se redessine.
 Hooks.on("updateActor", (actor, changes) => {
   const f = changes?.flags?.[SYSTEM_ID];
-  if (actor.type !== "chevalier" || !(f?.soloAssigned || f?.soloConditions || f?.["-=soloAssigned"] !== undefined)) return;
+  if (actor.type !== "chevalier" || !f) return;
+  // Affaires portées par le joueur : les fiches de cour ouvertes (MJ) se redessinent.
+  if (f.winter && game.user.isGM) refreshCourtSheets(actor);
+  if (!(f.soloAssigned || f.soloConditions || f["-=soloAssigned"] !== undefined || f.courtResults || f["-=courtResults"] !== undefined)) return;
   for (const app of foundry.applications.instances?.values?.() ?? []) if (app instanceof WinterWizard && app.actor === actor && app.rendered) app.render();
 });
 
@@ -382,3 +393,12 @@ Hooks.on("renderChevalierSheet", (sheet) => {
     if (app instanceof CreationWizard && app.actor === sheet.document && app.rendered) app.bringToFront?.();
   }
 });
+
+// Cours d'hiver : le tableau de suivi du MJ tient la liste à jour.
+for (const hook of ["createItem", "updateItem", "deleteItem"]) {
+  Hooks.on(hook, (item) => {
+    if (item.type !== "cour" || !game.user.isGM) return;
+    const panel = foundry.applications.instances?.get?.("pdvf-winter-panel");
+    if (panel?.rendered) panel.render();
+  });
+}

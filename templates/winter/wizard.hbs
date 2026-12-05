@@ -211,7 +211,103 @@
     {{/with}}
     {{/if}}
 
-    {{!-- 3. Tests d'expérience --}}
+    {{!-- 3. Cour d'hiver --}}
+    {{#if step.court}}
+    {{#with court}}
+      {{#if summoned}}
+      <div class="pdvf-winter-land">
+        <h3 class="pdvf-h3">{{#if royal}}<i class="fa-solid fa-crown" aria-hidden="true"></i> {{/if}}{{header}}</h3>
+        {{#unless present}}
+          <p class="pdvf-wiz-warning">{{absenceLabel}}</p>
+          {{#if absenceQuestion}}
+          <label class="pdvf-story-question"><span>{{absenceQuestion}}</span>
+            <textarea rows="2" data-answer="court" data-scope="court" data-target="absence" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{absenceAnswer}}</textarea></label>
+          {{/if}}
+        {{else}}
+          {{#if closed}}<p class="pdvf-hint">{{localize "PDVF.WinterCourt.Closed"}}</p>{{else}}<p class="pdvf-hint">{{localize "PDVF.WinterCourt.Sitting"}}</p>{{/if}}
+          {{#if news}}<p><strong>{{localize "PDVF.WinterCourt.News"}}</strong> : {{news}}</p>{{/if}}
+          {{#if visitors}}<p><strong>{{localize "PDVF.WinterCourt.Visitors"}}</strong> : {{visitors}}</p>{{/if}}
+          {{#if newsQuestion}}
+          <label class="pdvf-story-question"><span>{{newsQuestion}}</span>
+            <textarea rows="2" data-answer="court" data-scope="court" data-target="news" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{newsAnswer}}</textarea></label>
+          {{/if}}
+          {{#if feast}}<p class="pdvf-hint">{{localize "PDVF.WinterCourt.FeastHeld"}}</p>{{/if}}
+        {{/unless}}
+      </div>
+
+      {{#each others}}
+      <div class="pdvf-winter-land pdvf-court-affair {{#if done}}done{{/if}}">
+        <h4 class="pdvf-h4">{{title}}{{#if toKing}} <span class="pdvf-tag">{{localize "PDVF.WinterCourt.ToKing"}}</span>{{/if}}</h4>
+        {{#if detail}}<p class="pdvf-hint">{{detail}}</p>{{/if}}
+        {{#if done}}<ul class="pdvf-winter-list">{{#each lines}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="pdvf-hint">{{localize "PDVF.WinterCourt.Waiting"}}</p>{{/if}}
+        {{#if question}}
+        <label class="pdvf-story-question"><span>{{question}}</span>
+          <textarea rows="2" data-answer="court" data-scope="court" data-target="{{id}}" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>
+        {{/if}}
+      </div>
+      {{/each}}
+
+      {{#each mine}}
+      <div class="pdvf-winter-land pdvf-court-affair {{#if done}}done{{/if}}">
+        <h4 class="pdvf-h4">{{title}}{{#if toKing}} <span class="pdvf-tag">{{localize "PDVF.WinterCourt.ToKing"}}</span>{{/if}}
+          {{#if removable}}<button type="button" class="pdvf-icon-btn" data-action="run" data-op="courtRemove" data-id="{{id}}" aria-label="{{localize 'PDVF.WinterCourt.Withdraw'}}">×</button>{{/if}}</h4>
+        {{#if detail}}<p class="pdvf-hint">{{detail}}</p>{{/if}}
+        {{#if plea}}<p class="pdvf-winter-text">« {{plea}} »</p>{{/if}}
+        {{#if done}}<ul class="pdvf-winter-list">{{#each lines}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="pdvf-hint">{{localize "PDVF.WinterCourt.Waiting"}}</p>{{/if}}
+        {{#if question}}
+        <label class="pdvf-story-question"><span>{{question}}</span>
+          <textarea rows="2" data-answer="court" data-scope="court" data-target="{{id}}" placeholder="{{localize 'PDVF.Manor.Story.AnswerHint'}}">{{answer}}</textarea></label>
+        {{/if}}
+      </div>
+      {{/each}}
+
+      {{#if canAdd}}
+      <div class="pdvf-winter-land" data-group="court-new" data-court-form>
+        <h4 class="pdvf-h4">{{localize "PDVF.WinterCourt.Bring"}}</h4>
+        <div class="pdvf-wiz-grid2">
+          <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.Affair"}}</span>
+            <select name="courtKind" data-court-kind>{{#each kinds}}<option value="{{value}}" data-hint="{{hint}}">{{label}}</option>{{/each}}</select></label>
+          {{#if royal}}
+          <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.To"}}</span>
+            <select name="courtTo"><option value="lord">{{localize "PDVF.WinterCourt.ToLord"}}</option><option value="king">{{localize "PDVF.WinterCourt.ToKing"}}</option></select></label>
+          {{/if}}
+        </div>
+        <p class="pdvf-hint" data-court-hint></p>
+        <div class="pdvf-wiz-grid2">
+          {{#if hasChoices.favors}}<label class="pdvf-field" data-show-for="favor"><span>{{localize "PDVF.WinterCourt.Favor"}}</span><select data-param="favor" data-for="favor">{{#each choices.favors}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
+          <label class="pdvf-field" data-show-for="favor"><span>{{localize "PDVF.WinterCourt.HowLabel"}}</span><select data-param="how" data-for="favor"><option value="gift">{{localize "PDVF.WinterCourt.How.gift"}}</option><option value="money">{{localize "PDVF.WinterCourt.How.money"}}</option></select></label>
+          <label class="pdvf-field" data-show-for="favor"><span>{{localize "PDVF.WinterCourt.Amount"}}</span><input type="number" min="0" step="1" value="0" data-param="amount" data-for="favor"></label>
+          {{else}}<p class="pdvf-hint" data-show-for="favor">{{localize "PDVF.WinterCourt.NoFavor"}}</p>{{/if}}
+          <label class="pdvf-field" data-show-for="marriage"><span>{{localize "PDVF.WinterCourt.MarriageLabel"}}</span><select data-param="kind" data-for="marriage">
+            <option value="bride">{{localize "PDVF.WinterCourt.Marriage.bride"}}</option><option value="permission">{{localize "PDVF.WinterCourt.Marriage.permission"}}</option><option value="ward">{{localize "PDVF.WinterCourt.Marriage.ward"}}</option></select></label>
+          <label class="pdvf-field" data-show-for="marriage"><span>{{localize "PDVF.WinterCourt.WhoName"}}</span><input type="text" data-param="name" data-for="marriage"></label>
+          <label class="pdvf-field" data-show-for="office"><span>{{localize "PDVF.WinterCourt.OfficeWish"}}</span><select data-param="office" data-for="office">{{#each choices.offices}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>
+          {{#if hasChoices.domains}}<label class="pdvf-field" data-show-for="homage"><span>{{localize "PDVF.WinterCourt.Fief"}}</span><select data-param="domain" data-for="homage">{{#each choices.domains}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>{{else}}<p class="pdvf-hint" data-show-for="homage">{{localize "PDVF.WinterCourt.NoDomain"}}</p>{{/if}}
+          {{#if hasChoices.squires}}<label class="pdvf-field" data-show-for="knighting"><span>{{localize "PDVF.WinterCourt.Squire"}}</span><select data-param="squire" data-for="knighting">{{#each choices.squires}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>{{else}}<p class="pdvf-hint" data-show-for="knighting">{{localize "PDVF.WinterCourt.NoSquire"}}</p>{{/if}}
+          <label class="pdvf-field" data-show-for="ransom"><span>{{localize "PDVF.WinterCourt.Captive"}}</span><select data-param="captive" data-for="ransom">{{#each choices.captives}}<option value="{{value}}">{{label}}</option>{{/each}}<option value="own">{{localize "PDVF.WinterCourt.OwnRansom"}}</option></select></label>
+          {{#if hasChoices.neighbors}}<label class="pdvf-field" data-show-for="quarrel"><span>{{localize "PDVF.WinterCourt.Neighbor"}}</span><select data-param="neighbor" data-for="quarrel"><option value="">—</option>{{#each choices.neighbors}}<option value="{{value}}">{{label}}</option>{{/each}}</select></label>{{/if}}
+          <label class="pdvf-field" data-show-for="quarrel"><span>{{localize "PDVF.WinterCourt.Against"}}</span><input type="text" data-param="against" data-for="quarrel"></label>
+        </div>
+        <label class="pdvf-field"><span>{{localize "PDVF.WinterCourt.Plea"}}</span><textarea name="courtPlea" rows="2" placeholder="{{localize 'PDVF.WinterCourt.PleaHint'}}"></textarea></label>
+        <button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="courtAdd"><i class="fa-solid fa-scroll" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.Submit"}}</button>
+      </div>
+      {{/if}}
+
+      {{#if story}}
+      <div class="pdvf-wiz-inline wrap">
+        {{#if chronicled}}
+        <button type="button" class="pdvf-btn" data-action="run" data-op="openChronicle"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{localize "PDVF.Chronicle.Open"}}</button>
+        <button type="button" class="pdvf-btn pdvf-mini" data-action="run" data-op="courtChronicle" data-tooltip="{{localize 'PDVF.Story.Court.RewriteTip'}}">{{localize "PDVF.Chronicle.Rewrite"}}</button>
+        {{else}}<span class="pdvf-hint-inline">{{localize "PDVF.Story.Court.Hint"}}</span>{{/if}}
+      </div>
+      {{/if}}
+      {{else}}
+      <p class="pdvf-hint">{{localize "PDVF.WinterCourt.NotSummoned"}}</p>
+      {{/if}}
+    {{/with}}
+    {{/if}}
+
+    {{!-- 4. Tests d'expérience --}}
     {{#if step.xp}}
     {{#with xp}}
       {{#if done}}
@@ -400,7 +496,7 @@
         <label class="pdvf-field"><span>{{#if hasDomains}}{{localize "PDVF.Domain.OtherIncome"}}{{else}}{{localize "PDVF.Winter.Income"}}{{/if}}</span><input type="number" name="income" value="{{incomeSuggested}}" min="0" step="0.5"></label>
         <label class="pdvf-field"><span>{{#if base}}{{localize "PDVF.Winter.ExtraSpend"}}{{else}}{{localize "PDVF.Winter.Spend"}}{{/if}}</span><input type="number" name="spend" value="{{suggested}}" min="0" step="0.5"></label>
         {{#unless hasDomains}}<p class="pdvf-hint pdvf-span2">{{localize "PDVF.Winter.UpkeepHint"}}</p>{{/unless}}
-        {{#if hasDomains}}<div class="pdvf-span2">{{#if helped}}<p class="pdvf-wiz-note">{{helped}}</p>{{else}}<button type="button" class="pdvf-btn" data-action="run" data-op="lordHelp" data-tooltip="{{localize 'PDVF.Domain.HelpTip'}}">{{localize "PDVF.Domain.AskHelp"}}</button>{{/if}}</div>{{/if}}
+        {{#if hasDomains}}<div class="pdvf-span2">{{#if helped}}<p class="pdvf-wiz-note">{{helped}}</p>{{else if helpRefused}}<p class="pdvf-wiz-warning">{{helpRefused}}</p>{{else}}{{#if helpPromised}}<p class="pdvf-wiz-note">{{helpPromised}}</p>{{/if}}<button type="button" class="pdvf-btn" data-action="run" data-op="lordHelp" data-tooltip="{{localize 'PDVF.Domain.HelpTip'}}">{{localize "PDVF.Domain.AskHelp"}}</button>{{/if}}</div>{{/if}}
         <div class="pdvf-span2"><button type="button" class="pdvf-btn pdvf-btn-primary" data-action="run" data-op="upkeep">{{localize "PDVF.Winter.Pay"}}</button></div>
       </div>
       {{/if}}

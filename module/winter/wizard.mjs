@@ -11,6 +11,7 @@ import * as Money from "./money.mjs";
 import { openChronicle } from "./chronicle.mjs";
 import * as Story from "./story.mjs";
 import * as SoloStory from "./solo-story.mjs";
+import * as Court from "./court.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = (k) => game.i18n.localize(k);
@@ -107,7 +108,8 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       solo: st.step > 0, event: !!st.event?.outcome, xp: !!st.xp?.done, economy: !!st.economy?.done, aging: !!st.aging?.done,
       squire: !!st.followers?.done, horses: !!st.horses?.done, training: st.training.done || st.training.skip,
-      glory: st.gloryDone, prestige: st.step > 9, family: !!st.family?.done, end: st.finished
+      glory: st.gloryDone, prestige: st.step > E.STEPS.indexOf("prestige"), family: !!st.family?.done, end: st.finished,
+      court: st.step > E.STEPS.indexOf("court")
     };
   }
 
@@ -136,6 +138,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           effects: (out?.effects ?? []).map((fx, i) => ({ i, label: effectLabel(actor, fx), applied: e.applied.includes(i), result: e.results[i] ?? "", auto: !fx.note }))
         };
       }
+      case "court": return Court.stepContext(actor, st);
       case "xp": {
         const list = E.xpList(actor);
         const enh = Lands.enhancementCheckList(actor, st);
@@ -146,6 +149,8 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       case "economy": {
         if (actor.isOwner) await Money.importCaptives(actor, st.year);
+        const courtRes = Court.resultsOf(actor, st.year);
+        if (courtRes?.ownRansom && !st.ownRansom) st.ownRansom = { pounds: courtRes.ownRansom.pounds, payer: "lord" };
         const info = E.economyInfo(actor);
         const pay = Money.payInfo(actor, st);
         const e = st.economy;
@@ -166,7 +171,10 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           officesLine: info.offices?.length ? F("PDVF.Office.WinterInfo", { pay: info.officePay, glory: info.officeGlory,
             skills: [...new Set(info.offices.map(o => o.skill).filter(Boolean))].map(k => L(`PDVF.Skill.${k}`)).join(", ") || "—" }) : "",
           hasDomains: info.domains.length > 0, landsUpkeepLine: F("PDVF.Manor.Winter.UpkeepFromLands", { upkeep: String(info.lands).replace(".", ",") }),
-          lands: info.domains.length ? this.#landsContext() : null, helped: st.lordHelp ? F("PDVF.Domain.Helped", { missing: String(st.lordHelp.missing).replace(".", ","), favor: st.lordHelp.favor }) : "",
+          lands: info.domains.length ? this.#landsContext() : null,
+          helpRefused: !st.lordHelp && courtRes?.aid === "refused" ? L("PDVF.WinterCourt.Notify.AidRefused") : "",
+          helpPromised: !st.lordHelp && courtRes?.aid === "granted" ? L("PDVF.WinterCourt.HelpPromised") : "",
+          helped: st.lordHelp ? F("PDVF.Domain.Helped", { missing: String(st.lordHelp.missing).replace(".", ","), favor: st.lordHelp.favor }) : "",
           poor: e && ["poor", "destitute"].includes(e.level), destitute: e?.level === "destitute",
           effects: e?.effects ?? {}, conLabel: e?.effects?.con ? L(`PDVF.Outcome.${e.effects.con}`) : ""
         };
@@ -212,7 +220,7 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
             const key = `trait.${id}.${side}`; const r = actor.getRollable(key);
             return { key, label: `${r.label} ${formatValue(r.value)}`, disabled: traitPair(s.traits[id].value)[side] >= PDVF.winter.trainingTraitMax };
           })),
-          passionOptions: s.passions.map((p, i) => ({ key: `passion.${i}`, label: `${p.name} ${formatValue(p.value)} (${L(`PDVF.Court.${p.court}`)})`, index: i })),
+          passionOptions: s.passions.map((p, i) => ({ key: `passion.${i}`, label: `${p.name} ${formatValue(p.value)} (${L(`PDVF.WinterCourt.${p.court}`)})`, index: i })),
           charOptions: PDVF.winter.trainingChars.map(k => ({ key: k, label: `${L(`PDVF.Char.${k}.long`)} ${s.characteristics[k].value}` })),
           lowSkills: skillRows.filter(r => r.value < PDVF.winter.trainingSkillCap),
           highSkills: skillRows.filter(r => r.value >= PDVF.winter.trainingSkillCap && r.value < PDVF.winter.trainingSkillMax),
@@ -255,28 +263,46 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #onGoto(event, target) {
-    await this.#leaving();
+    if (!(await this.#leaving(Number(target.dataset.step)))) return;
     this.wstate.step = Number(target.dataset.step);
     await this.#save();
     this.render();
   }
 
   static async #onNext() {
-    await this.#leaving();
+    if (!(await this.#leaving(this.wstate.step + 1))) return;
     this.wstate.step = Math.min(E.STEPS.length - 1, this.wstate.step + 1);
     await this.#save();
     this.render();
   }
 
-  /** En quittant l'étape de l'événement, il s'inscrit une première fois dans la chronique. */
-  async #leaving() {
+  #setCourtAnswer(target, value) {
+    const c = Court.courtState(this.wstate);
+    if (target === "news") c.newsAnswer = value;
+    else c.answers[target] = value;
+  }
+
+  /**
+   * En quittant une étape, ce qu'elle a raconté s'inscrit une première fois dans la chronique.
+   * On ne passe pas la cour tant qu'elle siège (le MJ la clôt), sauf le MJ.
+   * @returns {Promise<boolean>} false : on reste sur l'étape
+   */
+  async #leaving(to = null) {
     const st = this.wstate;
-    if (!this.actor.isOwner) return;
+    if (!this.actor.isOwner) return true;
+    const courtIndex = E.STEPS.indexOf("court");
+    if (to !== null && st.step <= courtIndex && to > courtIndex && !game.user.isGM) {
+      const res = Court.resultsOf(this.actor, st.year);
+      if (res && res.present !== false && !res.closed) { ui.notifications.warn(L("PDVF.WinterCourt.Notify.StillSitting")); return false; }
+    }
+    for (const el of this.element.querySelectorAll('textarea[data-scope="court"]')) this.#setCourtAnswer(el.dataset.target, el.value);
+    if (E.STEPS[st.step] === "court" && Court.resultsOf(this.actor, st.year) && !st.court?.chronicled) await Court.writeCourtChronicle(this.actor, st);
     const textarea = this.element.querySelector('textarea[data-scope="event"]');
     if (textarea && st.event) st.event.answer = textarea.value;
     for (const el of this.element.querySelectorAll('textarea[data-scope="solo"]')) SoloStory.setSoloAnswer(st, el.dataset.run, el.dataset.target, el.value);
     if (E.STEPS[st.step] === "event" && st.event?.outcome && !st.event.chronicled) await Story.writeEventChronicle(this.actor, st);
     if (E.STEPS[st.step] === "solo" && SoloStory.hasSoloStory(st) && !st.solo?.chronicled) await Solo.chronicleSolo(this.actor, st);
+    return true;
   }
 
   static async #onPrev() {
@@ -335,9 +361,23 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!this.actor.isOwner) return;
         if (el.dataset.scope === "event" && this.wstate.event) this.wstate.event.answer = el.value;
         else if (el.dataset.scope === "solo") SoloStory.setSoloAnswer(this.wstate, el.dataset.run, el.dataset.target, el.value);
+        else if (el.dataset.scope === "court") this.#setCourtAnswer(el.dataset.target, el.value);
         else Lands.setAnswer(this.wstate, el.dataset.domain, el.dataset.answer, el.value);
         await this.#save();
       });
+    }
+    // Cour : les champs utiles à l'affaire choisie, et ce qu'elle permet de demander.
+    const courtForm = this.element.querySelector("[data-court-form]");
+    if (courtForm) {
+      const kindSel = courtForm.querySelector("[data-court-kind]");
+      const show = () => {
+        const kind = kindSel.value;
+        for (const el of courtForm.querySelectorAll("[data-show-for]")) el.hidden = el.dataset.showFor !== kind;
+        const hint = courtForm.querySelector("[data-court-hint]");
+        if (hint) hint.textContent = kindSel.selectedOptions[0]?.dataset.hint ?? "";
+      };
+      kindSel.addEventListener("change", show);
+      show();
     }
     // Solde du mercenaire : montant recalculé à la saisie.
     const box = this.element.querySelector("[data-pay-preview]");
@@ -430,6 +470,20 @@ export class WinterWizard extends HandlebarsApplicationMixin(ApplicationV2) {
         case "soloChronicle": {
           for (const el of this.element.querySelectorAll('textarea[data-scope="solo"]')) SoloStory.setSoloAnswer(st, el.dataset.run, el.dataset.target, el.value);
           await Solo.chronicleSolo(actor, st);
+          break;
+        }
+        case "courtAdd": {
+          const kind = val("courtKind");
+          const params = {};
+          for (const el of group.querySelectorAll(`[data-param][data-for~="${kind}"]`)) params[el.dataset.param] = el.value;
+          if (kind === "favor" && params.favor === undefined) { ui.notifications.warn(L("PDVF.WinterCourt.Notify.NoFavor")); break; }
+          Court.addRequest(st, { kind, to: val("courtTo") || "lord", plea: val("courtPlea"), params });
+          break;
+        }
+        case "courtRemove": Court.removeRequest(st, target.dataset.id, Court.resultsOf(actor, st.year)); break;
+        case "courtChronicle": {
+          for (const el of this.element.querySelectorAll('textarea[data-scope="court"]')) this.#setCourtAnswer(el.dataset.target, el.value);
+          await Court.writeCourtChronicle(actor, st);
           break;
         }
         case "eventChronicle": {

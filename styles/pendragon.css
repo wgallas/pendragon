@@ -1711,3 +1711,13 @@
 .pendragon-vf .pdvf-duel-card-seen.up { border-style: solid; border-color: var(--pdvf-lapis); color: var(--pdvf-lapis); font-weight: 600; }
 .pendragon-vf .pdvf-duel-opponent { margin: 4px 0 0; font-weight: 600; }
 .pendragon-vf .pdvf-duel-main { margin-top: 6px; }
+
+/* Cour d'hiver */
+.pendragon-vf .pdvf-court-knight { margin: 6px 0 10px; }
+.pendragon-vf .pdvf-court-knight > .pdvf-h4 { border-bottom: 1px solid var(--pdvf-gold, #B8892B); padding-bottom: 2px; }
+.pendragon-vf .pdvf-court-affair { margin: 4px 0; }
+.pendragon-vf .pdvf-court-affair.done { opacity: 0.92; border-left: 3px solid var(--pdvf-lapis, #2F4A7A); }
+.pendragon-vf .pdvf-court-affair p { margin: 2px 0; }
+.pendragon-vf [data-court-form] [hidden] { display: none !important; }
+.pendragon-vf .pdvf-panel-court { margin-top: 10px; }
+.pendragon-vf .pdvf-court-sheet .pdvf-battle-header input.pdvf-name { width: 100%; background: transparent; border: none; font-size: inherit; font-family: inherit; }

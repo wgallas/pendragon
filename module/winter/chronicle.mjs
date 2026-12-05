@@ -53,7 +53,7 @@ export function mergeSection(content, section, html) {
 }
 
 /** Ordre des sections dans la page d'un hiver (celui des étapes). */
-export const SECTION_ORDER = ["solo", "event", "lands", "court"];
+export const SECTION_ORDER = ["solo", "event", "court", "lands"];
 
 /**
  * Écrit (ou réécrit) la section d'une étape dans la page de l'hiver.

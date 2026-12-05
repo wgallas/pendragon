@@ -34,6 +34,20 @@
       </tbody>
     </table>
     <p class="pdvf-hint">{{localize "PDVF.Solo.PanelHint"}}</p>
+    <section class="pdvf-battle-section pdvf-panel-court">
+      <h3 class="pdvf-h3"><i class="fa-solid fa-chess-king" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.PanelTitle"}}</h3>
+      {{#if courts.length}}
+      <ul class="pdvf-winter-list">
+        {{#each courts}}<li><button type="button" class="pdvf-link" data-action="openCourt" data-uuid="{{uuid}}">{{#if royal}}<i class="fa-solid fa-crown" aria-hidden="true"></i> {{/if}}{{name}}</button>
+          <span class="pdvf-hint-inline">{{attendees}} · {{#if closed}}{{localize "PDVF.WinterCourt.ClosedTag"}}{{else}}{{localize "PDVF.WinterCourt.SittingTag"}}{{/if}}</span></li>{{/each}}
+      </ul>
+      {{/if}}
+      <div class="pdvf-wiz-inline wrap">
+        <button type="button" class="pdvf-btn" data-action="newCourt" data-royal="false"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.New"}}</button>
+        <button type="button" class="pdvf-btn" data-action="newCourt" data-royal="true"><i class="fa-solid fa-crown" aria-hidden="true"></i> {{localize "PDVF.WinterCourt.NewRoyal"}}</button>
+      </div>
+      <p class="pdvf-hint">{{localize "PDVF.WinterCourt.PanelHint"}}</p>
+    </section>
     <div class="pdvf-step-actions">
       <button type="button" class="pdvf-btn" data-action="remind"><i class="fa-solid fa-bell"></i> {{localize "PDVF.Winter.Remind"}}</button>
       <span class="pdvf-hint-inline">{{localize "PDVF.Winter.CloseHint"}}</span>
